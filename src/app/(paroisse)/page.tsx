@@ -1,0 +1,115 @@
+import Link from "next/link";
+import { db, getParametres } from "@/lib/db";
+import { aUnRole, ROLES_EQUIPE, utilisateurCourant } from "@/lib/auth";
+import { classeStatut, dateCourte, dateLongue, jourUtc, LIBELLE_STATUT, LIBELLE_TOUR } from "@/lib/format";
+
+export const dynamic = "force-dynamic";
+
+export default async function Accueil() {
+  const aujourdhui = jourUtc();
+  const dans7 = new Date(aujourdhui.getTime() + 7 * 86400000);
+  const [p, u, tours, annonces, activites] = await Promise.all([
+    getParametres(),
+    utilisateurCourant(),
+    db.tourPlanning.findMany({
+      where: { date: { gte: aujourdhui, lt: dans7 } },
+      include: { ceb: true },
+      orderBy: { date: "asc" },
+    }),
+    db.annonce.findMany({
+      where: { OR: [{ expireLe: null }, { expireLe: { gte: new Date() } }] },
+      orderBy: { publieLe: "desc" },
+      take: 5,
+    }),
+    db.activiteMouvement.findMany({
+      where: { date: { gte: aujourdhui, lt: dans7 } },
+      include: { mouvement: true },
+      orderBy: { date: "asc" },
+      take: 5,
+    }),
+  ]);
+  const mesDemandes = u
+    ? await db.demandeMesse.findMany({
+        where: { utilisateurId: u.id, statut: { not: "ANNULEE" } },
+        include: { type: true },
+        orderBy: { creeLe: "desc" },
+        take: 3,
+      })
+    : [];
+  const nettoyage = tours.find((t) => t.type === "NETTOYAGE");
+  const repas = tours.find((t) => t.type === "REPAS_PRETRES" && t.date.getTime() === aujourdhui.getTime()) ?? tours.find((t) => t.type === "REPAS_PRETRES");
+
+  return (
+    <main className="page">
+      <div className="pile">
+        <h1>{u ? `Bonjour, ${u.prenoms.split(" ")[0]}` : "Bienvenue"}</h1>
+        <p className="muted">Que la paix du Christ soit avec vous.</p>
+      </div>
+
+      {aUnRole(u, ROLES_EQUIPE) && (
+        <Link href="/admin" className="btn btn-second">Ouvrir l&apos;espace secrétariat</Link>
+      )}
+
+      <div className="grille">
+        <section className="carte">
+          <h2>Demander une messe</h2>
+          <p className="muted">Pour un défunt, une action de grâce ou une intention particulière. Paiement de l&apos;offrande par Mobile Money.</p>
+          <Link href="/messe" className="btn">Faire une demande</Link>
+        </section>
+
+        {u && (
+          <section className="carte">
+            <h2>Mes demandes</h2>
+            {mesDemandes.length === 0 && <p className="muted">Aucune demande pour l&apos;instant.</p>}
+            {mesDemandes.map((d) => (
+              <div className="ligne" key={d.id}>
+                <div className="pile">
+                  <span style={{ fontWeight: 500 }}>{d.intention}</span>
+                  <span className="muted petit">{d.type.nom} · {dateCourte(d.dateSouhaitee)}</span>
+                </div>
+                <span className={classeStatut(d.statut)}>{LIBELLE_STATUT[d.statut]}</span>
+              </div>
+            ))}
+            {mesDemandes.length > 0 && <Link href="/mes-demandes" className="petit">Tout voir</Link>}
+          </section>
+        )}
+
+        <section className="carte">
+          <h2>Cette semaine</h2>
+          <div className="pile">
+            <span className="muted petit">{LIBELLE_TOUR.NETTOYAGE}</span>
+            <span style={{ fontWeight: 500 }}>{nettoyage ? `${nettoyage.ceb.nom} · ${dateLongue(nettoyage.date)}` : "Pas encore planifié"}</span>
+          </div>
+          <div className="pile">
+            <span className="muted petit">{LIBELLE_TOUR.REPAS_PRETRES}</span>
+            <span style={{ fontWeight: 500 }}>{repas ? `${repas.ceb.nom} · ${dateLongue(repas.date)}` : "Pas encore planifié"}</span>
+          </div>
+          {activites.map((a) => (
+            <div className="pile" key={a.id}>
+              <span className="muted petit">{a.mouvement.nom}</span>
+              <span style={{ fontWeight: 500 }}>{a.titre} · {dateCourte(a.date)}{a.lieu ? ` · ${a.lieu}` : ""}</span>
+            </div>
+          ))}
+          <Link href="/plannings" className="petit">Voir tous les plannings</Link>
+        </section>
+
+        <section className="carte">
+          <h2>Horaires des messes</h2>
+          <p style={{ whiteSpace: "pre-line" }}>{p.horaires}</p>
+        </section>
+
+        {annonces.length > 0 && (
+          <section className="carte">
+            <h2>Annonces</h2>
+            {annonces.map((a) => (
+              <div className="pile" key={a.id} style={{ paddingTop: 6 }}>
+                <span style={{ fontWeight: 600 }}>{a.titre}</span>
+                <span style={{ whiteSpace: "pre-line" }}>{a.contenu}</span>
+              </div>
+            ))}
+          </section>
+        )}
+      </div>
+    </main>
+  );
+}

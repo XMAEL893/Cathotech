@@ -1,36 +1,49 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CATHOTech
 
-## Getting Started
+Logiciel de suivi pastoral pour une paroisse catholique : une application web
+qui s'installe aussi sur téléphone et sur ordinateur.
 
-First, run the development server:
+## Version 1
+
+**Pour les paroissiens (téléphone)**
+- Créer un compte avec son numéro de téléphone et choisir sa CEB
+- Demander une messe et payer l'offrande par Mobile Money (Orange Money, MTN MoMo, Moov Money, Wave)
+- Suivre ses demandes (payée, validée, célébrée)
+- Consulter les annonces, les horaires des messes, les plannings de nettoyage, des repas des prêtres et des mouvements
+
+**Pour le secrétariat (ordinateur), dans `/admin`**
+- Tableau de bord
+- Demandes de messe : valider, marquer célébrée, annuler, intentions du jour, saisie d'une demande payée en espèces
+- Plannings : génération automatique du mois (rotation des CEB), modification tour par tour
+- Fichier des familles et des paroissiens par CEB
+- Programme des mouvements, annonces
+- Paramètres : nom de la paroisse, horaires, CEB, types et montants des offrandes, mouvements,
+  jours de nettoyage et de repas, comptes et rôles
+
+## Paiement
+
+Sans clés CinetPay, l'application est en **mode test** : le paiement est simulé et aucun
+argent n'est prélevé. Une fois le compte marchand CinetPay de la paroisse ouvert, renseigner
+`CINETPAY_API_KEY` et `CINETPAY_SITE_ID` : les paroissiens sont alors envoyés vers la page
+de paiement CinetPay, et la confirmation arrive sur `/api/paiement/notification`.
+
+## Lancer en local
+
+Prérequis : Node.js 20+ et PostgreSQL.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env      # puis remplir les valeurs
+npm install
+npx prisma migrate deploy
+npm run db:seed           # crée le compte administrateur
+npm run dev               # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Compte administrateur par défaut : téléphone `0700000000`, mot de passe `cathotech2026`
+(ou les valeurs de `ADMIN_TELEPHONE` / `ADMIN_MOT_DE_PASSE`). **À changer dès la première
+connexion** dans « Mon compte ».
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Technique
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Next.js 15 (App Router, actions serveur), Prisma 6, PostgreSQL. Application web progressive
+(manifeste + service worker) installable depuis le navigateur.

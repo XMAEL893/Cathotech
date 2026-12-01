@@ -1,0 +1,303 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import type { ModePaiement, Role, StatutDemande, TypeTour } from "@prisma/client";
+import { db } from "@/lib/db";
+import { exigerRole, hacherMotDePasse, normaliserTelephone, ROLES_GESTION } from "@/lib/auth";
+import { nouvelleReference } from "@/lib/paiement";
+
+const txt = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+const entier = (f: FormData, k: string) => Math.max(0, Math.round(Number(txt(f, k).replace(/\s/g, "")) || 0));
+
+function retour(chemin: string, message?: string, erreur = false): never {
+  revalidatePath("/", "layout");
+  redirect(message ? `${chemin}${chemin.includes("?") ? "&" : "?"}${erreur ? "erreur" : "ok"}=${encodeURIComponent(message)}` : chemin);
+}
+
+/* ---------- Demandes de messe ---------- */
+
+const TRANSITIONS: Record<string, { de: StatutDemande[]; vers: StatutDemande; champ?: "valideeLe" }> = {
+  valider: { de: ["PAYEE"], vers: "VALIDEE", champ: "valideeLe" },
+  celebrer: { de: ["VALIDEE", "PAYEE"], vers: "CELEBREE" },
+  annuler: { de: ["EN_ATTENTE_PAIEMENT", "PAYEE", "VALIDEE"], vers: "ANNULEE" },
+};
+
+export async function changerStatutDemande(form: FormData) {
+  await exigerRole(ROLES_GESTION);
+  const id = txt(form, "id");
+  const t = TRANSITIONS[txt(form, "action")];
+  const chemin = txt(form, "retour") || "/admin/demandes";
+  if (!t) retour(chemin);
+  await db.demandeMesse.updateMany({
+    where: { id, statut: { in: t.de } },
+    data: { statut: t.vers, ...(t.champ ? { [t.champ]: new Date() } : {}) },
+  });
+  retour(chemin);
+}
+
+export async function saisirDemandeEspeces(form: FormData) {
+  const u = await exigerRole(ROLES_GESTION);
+  const type = await db.typeOffrande.findUnique({ where: { id: txt(form, "typeId") } });
+  const date = new Date(`${txt(form, "date")}T00:00:00Z`);
+  const intention = txt(form, "intention");
+  const demandeur = txt(form, "demandeur");
+  if (!type || isNaN(date.getTime()) || !intention || !demandeur) {
+    retour("/admin/demandes?vue=a-valider", "Remplissez tous les champs de la demande.", true);
+  }
+  await db.demandeMesse.create({
+    data: {
+      reference: await nouvelleReference(),
+      intention,
+      demandeur,
+      dateSouhaitee: date,
+      heure: txt(form, "heure") || null,
+      typeId: type.id,
+      montant: type.montant,
+      statut: "VALIDEE",
+      modePaiement: "ESPECES" as ModePaiement,
+      payeeLe: new Date(),
+      valideeLe: new Date(),
+      saisieParId: u.id,
+    },
+  });
+  retour("/admin/demandes?vue=validees", "Demande enregistrée et validée.");
+}
+
+/* ---------- Plannings ---------- */
+
+export async function genererPlanning(form: FormData) {
+  await exigerRole(ROLES_GESTION);
+  const mois = txt(form, "mois"); // AAAA-MM
+  const m = /^(\d{4})-(\d{2})$/.exec(mois);
+  if (!m) retour("/admin/plannings");
+  const annee = Number(m[1]);
+  const idxMois = Number(m[2]) - 1;
+  const debut = new Date(Date.UTC(annee, idxMois, 1));
+  const fin = new Date(Date.UTC(annee, idxMois + 1, 1));
+
+  const [p, cebs] = await Promise.all([
+    db.parametres.upsert({ where: { id: 1 }, update: {}, create: { id: 1 } }),
+    db.ceb.findMany({ where: { actif: true }, orderBy: { nom: "asc" } }),
+  ]);
+  if (cebs.length === 0) retour(`/admin/plannings?mois=${mois}`, "Ajoutez d'abord des CEB dans les Paramètres.", true);
+
+  let crees = 0;
+  for (const [type, jours] of [["NETTOYAGE", p.joursNettoyage], ["REPAS_PRETRES", p.joursRepas]] as [TypeTour, number[]][]) {
+    // On reprend la rotation là où elle s'était arrêtée
+    const dernier = await db.tourPlanning.findFirst({ where: { type, date: { lt: debut } }, orderBy: { date: "desc" } });
+    let i = dernier ? (cebs.findIndex((c) => c.id === dernier.cebId) + 1) % cebs.length : 0;
+    const existants = new Set(
+      (await db.tourPlanning.findMany({ where: { type, date: { gte: debut, lt: fin } } })).map((t) => t.date.getTime()),
+    );
+    for (let d = new Date(debut); d < fin; d = new Date(d.getTime() + 86400000)) {
+      if (!jours.includes(d.getUTCDay()) || existants.has(d.getTime())) continue;
+      await db.tourPlanning.create({ data: { type, date: d, cebId: cebs[i].id } });
+      i = (i + 1) % cebs.length;
+      crees++;
+    }
+  }
+  retour(`/admin/plannings?mois=${mois}`, crees ? `${crees} tours ajoutés au planning.` : "Le planning de ce mois est déjà complet.");
+}
+
+export async function modifierTour(form: FormData) {
+  await exigerRole(ROLES_GESTION);
+  const id = txt(form, "id");
+  const mois = txt(form, "mois");
+  if (txt(form, "action") === "supprimer") {
+    await db.tourPlanning.delete({ where: { id } }).catch(() => null);
+  } else {
+    await db.tourPlanning.update({ where: { id }, data: { cebId: txt(form, "cebId"), note: txt(form, "note") || null } });
+  }
+  retour(`/admin/plannings?mois=${mois}`, "Planning mis à jour.");
+}
+
+export async function ajouterTour(form: FormData) {
+  await exigerRole(ROLES_GESTION);
+  const mois = txt(form, "mois");
+  const date = new Date(`${txt(form, "date")}T00:00:00Z`);
+  const type = txt(form, "type") as TypeTour;
+  if (isNaN(date.getTime()) || !["NETTOYAGE", "REPAS_PRETRES"].includes(type)) retour(`/admin/plannings?mois=${mois}`);
+  await db.tourPlanning.upsert({
+    where: { type_date: { type, date } },
+    update: { cebId: txt(form, "cebId"), note: txt(form, "note") || null },
+    create: { type, date, cebId: txt(form, "cebId"), note: txt(form, "note") || null },
+  });
+  retour(`/admin/plannings?mois=${mois}`, "Tour ajouté.");
+}
+
+/* ---------- Mouvements ---------- */
+
+export async function ajouterActivite(form: FormData) {
+  await exigerRole(ROLES_GESTION);
+  const date = new Date(txt(form, "date"));
+  if (!txt(form, "titre") || isNaN(date.getTime())) retour("/admin/mouvements", "Indiquez un titre et une date.", true);
+  await db.activiteMouvement.create({
+    data: { mouvementId: txt(form, "mouvementId"), titre: txt(form, "titre"), date, lieu: txt(form, "lieu") || null },
+  });
+  retour("/admin/mouvements", "Activité ajoutée.");
+}
+
+export async function supprimerActivite(form: FormData) {
+  await exigerRole(ROLES_GESTION);
+  await db.activiteMouvement.delete({ where: { id: txt(form, "id") } }).catch(() => null);
+  retour("/admin/mouvements");
+}
+
+/* ---------- Familles et paroissiens ---------- */
+
+export async function ajouterFamille(form: FormData) {
+  await exigerRole(ROLES_GESTION);
+  const nom = txt(form, "nom");
+  if (!nom) retour("/admin/paroissiens", "Indiquez le nom de la famille.", true);
+  const f = await db.famille.create({
+    data: { nom, quartier: txt(form, "quartier") || null, telephone: txt(form, "telephone") || null, cebId: txt(form, "cebId") || null },
+  });
+  retour(`/admin/paroissiens?famille=${f.id}`, "Famille ajoutée.");
+}
+
+export async function ajouterMembre(form: FormData) {
+  await exigerRole(ROLES_GESTION);
+  const familleId = txt(form, "familleId");
+  if (!txt(form, "nom") || !txt(form, "prenoms")) retour(`/admin/paroissiens?famille=${familleId}`, "Indiquez le nom et les prénoms.", true);
+  const naissance = txt(form, "dateNaissance");
+  await db.paroissien.create({
+    data: {
+      familleId,
+      nom: txt(form, "nom"),
+      prenoms: txt(form, "prenoms"),
+      telephone: txt(form, "telephone") || null,
+      sexe: txt(form, "sexe") || null,
+      dateNaissance: naissance ? new Date(`${naissance}T00:00:00Z`) : null,
+    },
+  });
+  retour(`/admin/paroissiens?famille=${familleId}`, "Membre ajouté.");
+}
+
+export async function supprimerMembre(form: FormData) {
+  await exigerRole(ROLES_GESTION);
+  await db.paroissien.delete({ where: { id: txt(form, "id") } }).catch(() => null);
+  retour(`/admin/paroissiens?famille=${txt(form, "familleId")}`);
+}
+
+/* ---------- Annonces ---------- */
+
+export async function publierAnnonce(form: FormData) {
+  await exigerRole(ROLES_GESTION);
+  if (!txt(form, "titre") || !txt(form, "contenu")) retour("/admin/annonces", "Indiquez un titre et un texte.", true);
+  const exp = txt(form, "expireLe");
+  await db.annonce.create({
+    data: { titre: txt(form, "titre"), contenu: txt(form, "contenu"), expireLe: exp ? new Date(`${exp}T23:59:59Z`) : null },
+  });
+  retour("/admin/annonces", "Annonce publiée.");
+}
+
+export async function supprimerAnnonce(form: FormData) {
+  await exigerRole(ROLES_GESTION);
+  await db.annonce.delete({ where: { id: txt(form, "id") } }).catch(() => null);
+  retour("/admin/annonces");
+}
+
+/* ---------- Paramètres (administrateur) ---------- */
+
+const P = "/admin/parametres";
+
+export async function enregistrerParoisse(form: FormData) {
+  await exigerRole(["ADMIN"]);
+  const jours = (k: string) => form.getAll(k).map(Number).filter((n) => n >= 0 && n <= 6);
+  await db.parametres.upsert({
+    where: { id: 1 },
+    create: { id: 1 },
+    update: {
+      nomParoisse: txt(form, "nomParoisse") || "[Nom de la paroisse]",
+      horaires: txt(form, "horaires"),
+      repasDetail: txt(form, "repasDetail") || "Midi et soir",
+      joursRepas: jours("joursRepas"),
+      joursNettoyage: jours("joursNettoyage"),
+    },
+  });
+  retour(P, "Réglages enregistrés.");
+}
+
+export async function enregistrerCeb(form: FormData) {
+  await exigerRole(["ADMIN", "SECRETARIAT"]);
+  const id = txt(form, "id");
+  const nom = txt(form, "nom");
+  if (!nom) retour(P, "Indiquez le nom de la CEB.", true);
+  try {
+    if (id) await db.ceb.update({ where: { id }, data: { nom, quartier: txt(form, "quartier") || null, actif: form.get("actif") === "on" } });
+    else await db.ceb.create({ data: { nom, quartier: txt(form, "quartier") || null } });
+  } catch {
+    retour(P, "Une CEB porte déjà ce nom.", true);
+  }
+  retour(P, id ? "CEB modifiée." : "CEB ajoutée.");
+}
+
+export async function enregistrerTypeOffrande(form: FormData) {
+  await exigerRole(["ADMIN"]);
+  const id = txt(form, "id");
+  const data = { nom: txt(form, "nom"), montant: entier(form, "montant"), nbMesses: Math.max(1, entier(form, "nbMesses")), actif: id ? form.get("actif") === "on" : true };
+  if (!data.nom || data.montant <= 0) retour(P, "Indiquez un nom et un montant.", true);
+  try {
+    if (id) await db.typeOffrande.update({ where: { id }, data });
+    else await db.typeOffrande.create({ data: { ...data, ordre: (await db.typeOffrande.count()) + 1 } });
+  } catch {
+    retour(P, "Un type de messe porte déjà ce nom.", true);
+  }
+  retour(P, "Offrandes enregistrées.");
+}
+
+export async function enregistrerMouvement(form: FormData) {
+  await exigerRole(["ADMIN", "SECRETARIAT"]);
+  const id = txt(form, "id");
+  const nom = txt(form, "nom");
+  if (!nom) retour(P, "Indiquez le nom du mouvement.", true);
+  try {
+    if (id) await db.mouvement.update({ where: { id }, data: { nom, actif: form.get("actif") === "on" } });
+    else await db.mouvement.create({ data: { nom } });
+  } catch {
+    retour(P, "Un mouvement porte déjà ce nom.", true);
+  }
+  retour(P, "Mouvement enregistré.");
+}
+
+const ROLES: Role[] = ["ADMIN", "SECRETARIAT", "PRETRE", "RESPONSABLE_CEB", "RESPONSABLE_MOUVEMENT", "PAROISSIEN"];
+
+export async function enregistrerCompte(form: FormData) {
+  const moi = await exigerRole(["ADMIN"]);
+  const telephone = normaliserTelephone(txt(form, "telephone"));
+  const roles = form.getAll("roles").map(String).filter((r): r is Role => ROLES.includes(r as Role));
+  const existant = await db.utilisateur.findUnique({ where: { telephone } });
+  if (existant?.id === moi.id && !roles.includes("ADMIN")) retour(P, "Vous ne pouvez pas retirer votre propre rôle d'administrateur.", true);
+  const cebsGerees = form.getAll("cebsGerees").map(String);
+  if (existant) {
+    await db.utilisateur.update({
+      where: { id: existant.id },
+      data: { roles: roles.length ? roles : ["PAROISSIEN"], cebsGerees: { set: cebsGerees.map((id) => ({ id })) } },
+    });
+    retour(P, "Compte mis à jour.");
+  }
+  const mdp = txt(form, "motDePasse");
+  if (!txt(form, "nom") || !txt(form, "prenoms") || mdp.length < 6 || telephone.length < 8) {
+    retour(P, "Pour un nouveau compte : nom, prénoms, téléphone et mot de passe (6 caractères minimum).", true);
+  }
+  await db.utilisateur.create({
+    data: {
+      telephone,
+      nom: txt(form, "nom"),
+      prenoms: txt(form, "prenoms"),
+      motDePasse: await hacherMotDePasse(mdp),
+      roles: roles.length ? roles : ["PAROISSIEN"],
+      cebsGerees: { connect: cebsGerees.map((id) => ({ id })) },
+    },
+  });
+  retour(P, "Compte créé.");
+}
+
+export async function changerMotDePasse(form: FormData) {
+  const moi = await exigerRole(["ADMIN", "SECRETARIAT", "PRETRE"]);
+  const mdp = txt(form, "motDePasse");
+  if (mdp.length < 8) retour("/admin/compte", "Le mot de passe doit faire au moins 8 caractères.", true);
+  await db.utilisateur.update({ where: { id: moi.id }, data: { motDePasse: await hacherMotDePasse(mdp) } });
+  retour("/admin/compte", "Mot de passe changé.");
+}

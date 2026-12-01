@@ -1,0 +1,57 @@
+import Link from "next/link";
+import { db } from "@/lib/db";
+import { classeStatut, dateCourte, dateLongue, fcfa, jourUtc, LIBELLE_STATUT, LIBELLE_TOUR } from "@/lib/format";
+
+export default async function TableauDeBord() {
+  const aujourdhui = jourUtc();
+  const debutMois = new Date(Date.UTC(aujourdhui.getUTCFullYear(), aujourdhui.getUTCMonth(), 1));
+  const dans7 = new Date(aujourdhui.getTime() + 7 * 86400000);
+  const [aValider, offrandes, inscrits, cebs, recentes, tours, intentionsDuJour] = await Promise.all([
+    db.demandeMesse.count({ where: { statut: "PAYEE" } }),
+    db.demandeMesse.aggregate({ _sum: { montant: true }, where: { payeeLe: { gte: debutMois }, statut: { not: "ANNULEE" } } }),
+    db.utilisateur.count(),
+    db.ceb.count({ where: { actif: true } }),
+    db.demandeMesse.findMany({ where: { statut: { not: "EN_ATTENTE_PAIEMENT" } }, orderBy: { creeLe: "desc" }, take: 5 }),
+    db.tourPlanning.findMany({ where: { date: { gte: aujourdhui, lt: dans7 } }, include: { ceb: true }, orderBy: { date: "asc" } }),
+    db.demandeMesse.count({ where: { dateSouhaitee: aujourdhui, statut: { in: ["VALIDEE", "PAYEE"] } } }),
+  ]);
+  const mois = new Intl.DateTimeFormat("fr-FR", { month: "long" }).format(aujourdhui);
+
+  return (
+    <>
+      <h1>Tableau de bord</h1>
+      <div className="grille-tuiles">
+        <Link href="/admin/demandes" className="carte tuile" style={{ textDecoration: "none", color: "inherit" }}>
+          <span className="muted petit">Messes à valider</span><span className="valeur">{aValider}</span>
+        </Link>
+        <Link href="/admin/demandes?vue=du-jour" className="carte tuile" style={{ textDecoration: "none", color: "inherit" }}>
+          <span className="muted petit">Intentions du jour</span><span className="valeur">{intentionsDuJour}</span>
+        </Link>
+        <div className="carte tuile"><span className="muted petit">Offrandes reçues en {mois}</span><span className="valeur">{fcfa(offrandes._sum.montant ?? 0)}</span></div>
+        <div className="carte tuile"><span className="muted petit">Comptes inscrits</span><span className="valeur">{inscrits}</span></div>
+        <div className="carte tuile"><span className="muted petit">CEB actives</span><span className="valeur">{cebs}</span></div>
+      </div>
+      <div className="grille">
+        <section className="carte">
+          <div className="rangee" style={{ justifyContent: "space-between" }}><h2>Demandes récentes</h2><Link href="/admin/demandes?vue=toutes">Tout voir</Link></div>
+          {recentes.length === 0 && <p className="muted">Aucune demande pour l&apos;instant.</p>}
+          {recentes.map((d) => (
+            <div className="ligne" key={d.id}>
+              <div className="pile"><span style={{ fontWeight: 500 }}>{d.intention}</span><span className="muted petit">{d.demandeur} · {dateCourte(d.dateSouhaitee)}</span></div>
+              <span className={classeStatut(d.statut)}>{LIBELLE_STATUT[d.statut]}</span>
+            </div>
+          ))}
+        </section>
+        <section className="carte">
+          <div className="rangee" style={{ justifyContent: "space-between" }}><h2>Les 7 prochains jours</h2><Link href="/admin/plannings">Plannings</Link></div>
+          {tours.length === 0 && <p className="muted">Rien de planifié. Générez le planning du mois.</p>}
+          {tours.map((t) => (
+            <div className="ligne" key={t.id}>
+              <span className="muted">{LIBELLE_TOUR[t.type]} · {dateLongue(t.date)}</span><span style={{ fontWeight: 500 }}>{t.ceb.nom}</span>
+            </div>
+          ))}
+        </section>
+      </div>
+    </>
+  );
+}

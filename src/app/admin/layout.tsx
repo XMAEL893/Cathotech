@@ -1,0 +1,37 @@
+import Link from "next/link";
+import { getParametres } from "@/lib/db";
+import { aUnRole, exigerRole, ROLES_EQUIPE } from "@/lib/auth";
+import { seDeconnecter } from "@/app/actions/auth";
+import { NavLien } from "@/components/NavLien";
+import { Croix } from "@/components/Icones";
+
+export const metadata = { title: "Espace secrétariat" };
+export const dynamic = "force-dynamic";
+
+export default async function LayoutAdmin({ children }: { children: React.ReactNode }) {
+  const u = await exigerRole(ROLES_EQUIPE);
+  const p = await getParametres();
+  return (
+    <div className="admin">
+      <nav className="admin-menu" aria-label="Menu du secrétariat">
+        <Link href="/" className="marque" style={{ padding: "0 8px 16px", minHeight: 0 }}>
+          <Croix />
+          <span>
+            <strong style={{ display: "block", fontSize: 16 }}>CATHOTech</strong>
+            <span style={{ fontSize: 12 }}>{p.nomParoisse}</span>
+          </span>
+        </Link>
+        <NavLien href="/admin" exact>Tableau de bord</NavLien>
+        <NavLien href="/admin/demandes">Demandes de messe</NavLien>
+        <NavLien href="/admin/plannings">Plannings</NavLien>
+        <NavLien href="/admin/paroissiens">Familles et paroissiens</NavLien>
+        <NavLien href="/admin/mouvements">Mouvements</NavLien>
+        <NavLien href="/admin/annonces">Annonces</NavLien>
+        {aUnRole(u, ["ADMIN", "SECRETARIAT"]) && <NavLien href="/admin/parametres">Paramètres</NavLien>}
+        <NavLien href="/admin/compte">Mon compte</NavLien>
+        <form action={seDeconnecter}><button type="submit">Se déconnecter</button></form>
+      </nav>
+      <main className="admin-contenu">{children}</main>
+    </div>
+  );
+}

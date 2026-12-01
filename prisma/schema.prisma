@@ -1,0 +1,171 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  SECRETARIAT
+  PRETRE
+  RESPONSABLE_CEB
+  RESPONSABLE_MOUVEMENT
+  PAROISSIEN
+}
+
+enum StatutDemande {
+  EN_ATTENTE_PAIEMENT
+  PAYEE
+  VALIDEE
+  CELEBREE
+  ANNULEE
+}
+
+enum ModePaiement {
+  ORANGE_MONEY
+  MTN_MOMO
+  MOOV_MONEY
+  WAVE
+  ESPECES
+}
+
+enum TypeTour {
+  NETTOYAGE
+  REPAS_PRETRES
+}
+
+// Réglages généraux de la paroisse (une seule ligne, id = 1)
+model Parametres {
+  id             Int    @id @default(1)
+  nomParoisse    String @default("[Nom de la paroisse]")
+  horaires       String @default("Lundi au vendredi : 6h30\nSamedi : 18h30\nDimanche : 7h00 · 9h30 · 18h00")
+  joursRepas     Int[]  @default([1, 2, 3, 4, 5, 6]) // 0 = dimanche ... 6 = samedi
+  repasDetail    String @default("Midi et soir")
+  joursNettoyage Int[]  @default([6])
+}
+
+model Utilisateur {
+  id                 String          @id @default(cuid())
+  telephone          String          @unique
+  motDePasse         String
+  nom                String
+  prenoms            String
+  roles              Role[]          @default([PAROISSIEN])
+  cebId              String?
+  ceb                Ceb?            @relation(fields: [cebId], references: [id], onDelete: SetNull)
+  mouvementsGeres    Mouvement[]     @relation("ResponsablesMouvement")
+  cebsGerees         Ceb[]           @relation("ResponsablesCeb")
+  demandes           DemandeMesse[]  @relation("DemandesUtilisateur")
+  demandesSaisies    DemandeMesse[]  @relation("DemandesSaisies")
+  creeLe             DateTime        @default(now())
+}
+
+model Ceb {
+  id           String        @id @default(cuid())
+  nom          String        @unique
+  quartier     String?
+  actif        Boolean       @default(true)
+  responsables Utilisateur[] @relation("ResponsablesCeb")
+  membres      Utilisateur[]
+  familles     Famille[]
+  tours        TourPlanning[]
+  creeLe       DateTime      @default(now())
+}
+
+model Famille {
+  id         String       @id @default(cuid())
+  nom        String
+  quartier   String?
+  telephone  String?
+  cebId      String?
+  ceb        Ceb?         @relation(fields: [cebId], references: [id], onDelete: SetNull)
+  membres    Paroissien[]
+  creeLe     DateTime     @default(now())
+}
+
+model Paroissien {
+  id            String    @id @default(cuid())
+  nom           String
+  prenoms       String
+  telephone     String?
+  dateNaissance DateTime?
+  sexe          String?
+  familleId     String?
+  famille       Famille?  @relation(fields: [familleId], references: [id], onDelete: SetNull)
+  notes         String?
+  creeLe        DateTime  @default(now())
+}
+
+model Mouvement {
+  id           String              @id @default(cuid())
+  nom          String              @unique
+  description  String?
+  actif        Boolean             @default(true)
+  responsables Utilisateur[]       @relation("ResponsablesMouvement")
+  activites    ActiviteMouvement[]
+  creeLe       DateTime            @default(now())
+}
+
+model ActiviteMouvement {
+  id          String    @id @default(cuid())
+  mouvementId String
+  mouvement   Mouvement @relation(fields: [mouvementId], references: [id], onDelete: Cascade)
+  titre       String
+  date        DateTime
+  lieu        String?
+}
+
+model TypeOffrande {
+  id         String         @id @default(cuid())
+  nom        String         @unique
+  montant    Int // en F CFA
+  nbMesses   Int            @default(1)
+  actif      Boolean        @default(true)
+  ordre      Int            @default(0)
+  demandes   DemandeMesse[]
+}
+
+model DemandeMesse {
+  id                String         @id @default(cuid())
+  reference         String         @unique
+  intention         String
+  demandeur         String // nom affiché à la lecture de l'intention
+  dateSouhaitee     DateTime
+  heure             String?
+  typeId            String
+  type              TypeOffrande   @relation(fields: [typeId], references: [id])
+  montant           Int
+  statut            StatutDemande  @default(EN_ATTENTE_PAIEMENT)
+  modePaiement      ModePaiement?
+  telephonePaiement String?
+  transactionId     String?        @unique
+  utilisateurId     String?
+  utilisateur       Utilisateur?   @relation("DemandesUtilisateur", fields: [utilisateurId], references: [id], onDelete: SetNull)
+  saisieParId       String?
+  saisiePar         Utilisateur?   @relation("DemandesSaisies", fields: [saisieParId], references: [id], onDelete: SetNull)
+  payeeLe           DateTime?
+  valideeLe         DateTime?
+  creeLe            DateTime       @default(now())
+}
+
+model TourPlanning {
+  id     String   @id @default(cuid())
+  type   TypeTour
+  date   DateTime @db.Date
+  cebId  String
+  ceb    Ceb      @relation(fields: [cebId], references: [id], onDelete: Cascade)
+  note   String?
+
+  @@unique([type, date])
+}
+
+model Annonce {
+  id       String   @id @default(cuid())
+  titre    String
+  contenu  String
+  publieLe DateTime @default(now())
+  expireLe DateTime?
+}
