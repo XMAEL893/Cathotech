@@ -1,8 +1,12 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
+import { aUnRole, ROLES_GESTION, utilisateurCourant } from "@/lib/auth";
 import { classeStatut, dateCourte, dateLongue, fcfa, jourUtc, LIBELLE_STATUT, LIBELLE_TOUR } from "@/lib/format";
 
 export default async function TableauDeBord() {
+  // Un prêtre sans rôle de secrétariat arrive directement sur son tableau de bord.
+  if (!aUnRole(await utilisateurCourant(), ROLES_GESTION)) redirect("/admin/cure");
   const aujourdhui = jourUtc();
   const debutMois = new Date(Date.UTC(aujourdhui.getUTCFullYear(), aujourdhui.getUTCMonth(), 1));
   const dans7 = new Date(aujourdhui.getTime() + 7 * 86400000);

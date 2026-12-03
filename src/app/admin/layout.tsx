@@ -22,6 +22,7 @@ export default async function LayoutAdmin({ children }: { children: React.ReactN
           </span>
         </Link>
         <NavLien href="/admin" exact>Tableau de bord</NavLien>
+        <NavLien href="/admin/cure">Tableau de bord du curé</NavLien>
         <NavLien href="/admin/demandes">Demandes de messe</NavLien>
         <NavLien href="/admin/plannings">Plannings</NavLien>
         <NavLien href="/admin/sacrements">Registres des sacrements</NavLien>
