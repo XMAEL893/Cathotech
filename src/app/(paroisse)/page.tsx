@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BoutonNotifications } from "@/components/BoutonNotifications";
 import { db, getParametres } from "@/lib/db";
 import { aUnRole, ROLES_EQUIPE, utilisateurCourant } from "@/lib/auth";
 import { classeStatut, dateCourte, dateLongue, heure, jourUtc, LIBELLE_STATUT, LIBELLE_TOUR } from "@/lib/format";
@@ -158,17 +159,17 @@ export default async function Accueil() {
           <p style={{ whiteSpace: "pre-line" }}>{p.horaires}</p>
         </section>
 
-        {annonces.length > 0 && (
-          <section className="carte">
-            <h2>Annonces</h2>
-            {annonces.map((a) => (
-              <div className="pile" key={a.id} style={{ paddingTop: 6 }}>
-                <span style={{ fontWeight: 600 }}>{a.titre}</span>
-                <span style={{ whiteSpace: "pre-line" }}>{a.contenu}</span>
-              </div>
-            ))}
-          </section>
-        )}
+        <section className="carte">
+          <h2>Annonces</h2>
+          {annonces.length === 0 && <p className="muted">Aucune annonce en ce moment.</p>}
+          {annonces.map((a) => (
+            <div className="pile" key={a.id} style={{ paddingTop: 6 }}>
+              <span style={{ fontWeight: 600 }}>{a.titre}</span>
+              <span style={{ whiteSpace: "pre-line" }}>{a.contenu}</span>
+            </div>
+          ))}
+          <BoutonNotifications />
+        </section>
       </div>
     </main>
   );

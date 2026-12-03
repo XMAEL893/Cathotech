@@ -3,9 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { ModePaiement, Role, StatutDemande, TypeTour } from "@prisma/client";
+import { notifierUtilisateur } from "@/lib/notifications";
 import { db } from "@/lib/db";
 import { exigerRole, hacherMotDePasse, normaliserTelephone, ROLES_GESTION } from "@/lib/auth";
 import { nouvelleReference } from "@/lib/paiement";
+import { dateLongue } from "@/lib/format";
 
 const txt = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const entier = (f: FormData, k: string) => Math.max(0, Math.round(Number(txt(f, k).replace(/\s/g, "")) || 0));
@@ -29,10 +31,18 @@ export async function changerStatutDemande(form: FormData) {
   const t = TRANSITIONS[txt(form, "action")];
   const chemin = txt(form, "retour") || "/admin/demandes";
   if (!t) retour(chemin);
-  await db.demandeMesse.updateMany({
+  const n = await db.demandeMesse.updateMany({
     where: { id, statut: { in: t.de } },
     data: { statut: t.vers, ...(t.champ ? { [t.champ]: new Date() } : {}) },
   });
+  if (n.count && t.vers === "VALIDEE") {
+    const d = await db.demandeMesse.findUnique({ where: { id } });
+    await notifierUtilisateur(d?.utilisateurId, {
+      titre: "Votre messe est programmée",
+      corps: `Intention « ${d?.intention.slice(0, 80)} » : messe prévue le ${d ? dateLongue(d.dateSouhaitee) : ""}${d?.heure ? ` à ${d.heure}` : ""}.`,
+      url: "/mes-demandes",
+    });
+  }
   retour(chemin);
 }
 
@@ -196,24 +206,6 @@ export async function supprimerMembre(form: FormData) {
   await exigerRole(ROLES_GESTION);
   await db.paroissien.delete({ where: { id: txt(form, "id") } }).catch(() => null);
   retour(`/admin/paroissiens?famille=${txt(form, "familleId")}`);
-}
-
-/* ---------- Annonces ---------- */
-
-export async function publierAnnonce(form: FormData) {
-  await exigerRole(ROLES_GESTION);
-  if (!txt(form, "titre") || !txt(form, "contenu")) retour("/admin/annonces", "Indiquez un titre et un texte.", true);
-  const exp = txt(form, "expireLe");
-  await db.annonce.create({
-    data: { titre: txt(form, "titre"), contenu: txt(form, "contenu"), expireLe: exp ? new Date(`${exp}T23:59:59Z`) : null },
-  });
-  retour("/admin/annonces", "Annonce publiée.");
-}
-
-export async function supprimerAnnonce(form: FormData) {
-  await exigerRole(ROLES_GESTION);
-  await db.annonce.delete({ where: { id: txt(form, "id") } }).catch(() => null);
-  retour("/admin/annonces");
 }
 
 /* ---------- Paramètres (administrateur) ---------- */

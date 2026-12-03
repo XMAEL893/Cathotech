@@ -47,3 +47,9 @@ connexion** dans « Mon compte ».
 
 Next.js 15 (App Router, actions serveur), Prisma 6, PostgreSQL. Application web progressive
 (manifeste + service worker) installable depuis le navigateur.
+
+## Annonces, notifications et SMS
+
+- **Notifications sur téléphone** (gratuites) : rien à configurer, les clés sont créées automatiquement. Chaque paroissien clique sur « Recevoir les annonces sur ce téléphone » sur la page d'accueil (sur iPhone, après avoir installé l'application).
+- **WhatsApp** : chaque annonce a un bouton « Partager sur WhatsApp » qui prépare le message pour un groupe.
+- **SMS** (facultatif, payant) : créer un compte sur developer.orange.com (Orange SMS API Côte d'Ivoire), puis ajouter dans Vercel les variables `ORANGE_SMS_CLIENT_ID`, `ORANGE_SMS_CLIENT_SECRET`, `ORANGE_SMS_EXPEDITEUR` (et `ORANGE_SMS_NOM` si un nom d'expéditeur est validé), et redéployer.

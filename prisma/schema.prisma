@@ -49,6 +49,8 @@ model Parametres {
   nomDiocese     String @default("[Nom du diocèse]")
   soldeInitial   Int    @default(0) // argent en caisse au démarrage de la comptabilité dans le logiciel
   debutCompta    DateTime? // date à partir de laquelle la comptabilité est tenue dans le logiciel
+  vapidPublic    String? // clés des notifications sur téléphone, créées automatiquement
+  vapidPrivate   String?
 }
 
 model Utilisateur {
@@ -68,6 +70,7 @@ model Utilisateur {
   rendezVous         CreneauRendezVous[] @relation("RendezVous")
   operationsSaisies  OperationCaisse[] @relation("OperationsSaisies")
   reservations       Reservation[]   @relation("Reservations")
+  abonnementsPush    AbonnementPush[] @relation("AbonnementsPush")
   creeLe             DateTime        @default(now())
 }
 
@@ -187,6 +190,31 @@ model Annonce {
   contenu  String
   publieLe DateTime @default(now())
   expireLe DateTime?
+  envois   EnvoiNotification[]
+}
+
+// Historique des envois (notification sur téléphone ou SMS)
+model EnvoiNotification {
+  id            String   @id @default(cuid())
+  annonceId     String?
+  annonce       Annonce? @relation(fields: [annonceId], references: [id], onDelete: SetNull)
+  canal         String // PUSH ou SMS
+  public        String // « Toute la paroisse », « CEB Saint-Joseph »…
+  destinataires Int
+  reussis       Int
+  simulation    Boolean  @default(false)
+  creeLe        DateTime @default(now())
+}
+
+// Téléphones et ordinateurs qui ont accepté de recevoir les notifications
+model AbonnementPush {
+  id            String       @id @default(cuid())
+  endpoint      String       @unique
+  p256dh        String
+  auth          String
+  utilisateurId String?
+  utilisateur   Utilisateur? @relation("AbonnementsPush", fields: [utilisateurId], references: [id], onDelete: Cascade)
+  creeLe        DateTime     @default(now())
 }
 
 enum TypeSacrement {

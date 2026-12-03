@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { aUnRole, exigerConnexion, exigerRole, ROLES_EQUIPE, ROLES_GESTION } from "@/lib/auth";
 import { plageHoraire, unitesLibres } from "@/lib/reservations";
-import { fcfa } from "@/lib/format";
+import { dateLongue, fcfa, heure } from "@/lib/format";
+import { notifierUtilisateur } from "@/lib/notifications";
 
 const txt = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const entier = (f: FormData, k: string, def = 0) => Math.max(0, Math.round(Number(txt(f, k).replace(/\s/g, "")) || def));
@@ -59,10 +60,12 @@ export async function traiterReservation(form: FormData) {
   if (action === "confirmer") {
     if ((await unitesLibres(r.ressourceId, r.debut, r.fin, r.id)) < r.quantite) fin(P, `${r.ressource.nom} n'est plus disponible sur ce créneau.`, true);
     await db.reservation.update({ where: { id: r.id }, data: { statut: "CONFIRMEE", note } });
+    await notifierUtilisateur(r.utilisateurId, { titre: "Réservation confirmée", corps: `${r.ressource.nom}, ${dateLongue(r.debut)} de ${heure(r.debut)} à ${heure(r.fin)}.${note ? ` ${note}` : ""}`, url: "/reservations" });
     fin(P, "Réservation confirmée.");
   }
   if (action === "refuser" || action === "annuler") {
     await db.reservation.update({ where: { id: r.id }, data: { statut: action === "refuser" ? "REFUSEE" : "ANNULEE", note } });
+    await notifierUtilisateur(r.utilisateurId, { titre: action === "refuser" ? "Réservation non retenue" : "Réservation annulée", corps: `${r.ressource.nom}, ${dateLongue(r.debut)}.${note ? ` ${note}` : ""}`, url: "/reservations" });
     fin(P, action === "refuser" ? "Demande refusée." : "Réservation annulée.");
   }
   if (action === "encaisser" && r.montant > 0 && !r.encaisse) {
