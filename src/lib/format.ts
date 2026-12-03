@@ -1,4 +1,4 @@
-import type { ModePaiement, StatutDemande, TypeTour, Role, TypeSacrement } from "@prisma/client";
+import type { ModePaiement, StatutDemande, TypeTour, Role, TypeSacrement, TypeContribution, CategorieEvenement } from "@prisma/client";
 
 export const fcfa = (n: number) => `${new Intl.NumberFormat("fr-FR").format(n).replace(/ | /g, " ")} F CFA`;
 
@@ -68,3 +68,22 @@ export const sacrementParSlug = (slug?: string) => SACREMENTS.find((s) => s.slug
 export const sacrementParType = (t: TypeSacrement) => SACREMENTS.find((s) => s.type === t)!;
 
 export const dateNumerique = (d?: Date | null) => (d ? d.toISOString().slice(0, 10).split("-").reverse().join("/") : "");
+
+export const LIBELLE_CONTRIBUTION: Record<TypeContribution, string> = {
+  DIME: "Dîme",
+  DENIER_DU_CULTE: "Denier du culte",
+  DON: "Don à la paroisse",
+};
+
+export const LIBELLE_CATEGORIE: Record<CategorieEvenement, string> = {
+  MESSE: "Messe",
+  CELEBRATION: "Célébration",
+  ACTIVITE: "Activité",
+  RETRAITE: "Retraite",
+  FETE: "Fête paroissiale",
+  AUTRE: "Autre",
+};
+
+export const MOIS = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
+
+export const heure = (d: Date) => new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Abidjan" }).format(d).replace(":", "h");

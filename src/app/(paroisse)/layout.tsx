@@ -3,7 +3,7 @@ import { getParametres } from "@/lib/db";
 import { aUnRole, ROLES_EQUIPE, utilisateurCourant } from "@/lib/auth";
 import { seDeconnecter } from "@/app/actions/auth";
 import { NavLien } from "@/components/NavLien";
-import { Calendrier, Croix, Maison, Personne } from "@/components/Icones";
+import { Calendrier, Coeur, Croix, Maison, Personne } from "@/components/Icones";
 
 export default async function LayoutParoisse({ children }: { children: React.ReactNode }) {
   const [p, u] = await Promise.all([getParametres(), utilisateurCourant()]);
@@ -21,6 +21,8 @@ export default async function LayoutParoisse({ children }: { children: React.Rea
           <nav className="liens-bureau" aria-label="Navigation principale">
             <Link href="/">Accueil</Link>
             <Link href="/messe">Demander une messe</Link>
+            <Link href="/agenda">Agenda</Link>
+            <Link href="/offrandes">Dîme et denier</Link>
             <Link href="/plannings">Plannings</Link>
             {u && <Link href="/mes-demandes">Mes demandes</Link>}
             {aUnRole(u, ROLES_EQUIPE) && <Link href="/admin">Espace secrétariat</Link>}
@@ -38,7 +40,8 @@ export default async function LayoutParoisse({ children }: { children: React.Rea
       <nav className="barre-mobile" aria-label="Navigation mobile">
         <NavLien href="/" exact><Maison /><span>Accueil</span></NavLien>
         <NavLien href="/messe"><Croix taille={22} /><span>Messes</span></NavLien>
-        <NavLien href="/plannings"><Calendrier /><span>Plannings</span></NavLien>
+        <NavLien href="/agenda"><Calendrier /><span>Agenda</span></NavLien>
+        <NavLien href="/offrandes"><Coeur /><span>Dîme</span></NavLien>
         <NavLien href={u ? "/mes-demandes" : "/connexion"}><Personne /><span>{u ? "Moi" : "Connexion"}</span></NavLien>
       </nav>
     </>

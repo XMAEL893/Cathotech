@@ -53,6 +53,7 @@ export default async function Parametres({ searchParams }: { searchParams: Promi
                   ))}
                 </div>
               </fieldset>
+              <label className="champ">Denier du culte : montant annuel indicatif (F CFA, 0 = libre)<input name="montantDenier" inputMode="numeric" defaultValue={p.montantDenier} /></label>
               <label className="champ">Repas concernés<input name="repasDetail" defaultValue={p.repasDetail} placeholder="Midi et soir" /></label>
               <button className="btn" type="submit" style={{ alignSelf: "flex-start" }}>Enregistrer</button>
             </form>

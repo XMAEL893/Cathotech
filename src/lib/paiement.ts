@@ -3,11 +3,11 @@ import type { ModePaiement } from "@prisma/client";
 import { db } from "./db";
 
 /**
- * Paiement des offrandes de messe.
+ * Paiements Mobile Money : offrandes de messe, dîme, denier du culte et dons.
  *
  * - Sans clés CinetPay (CINETPAY_API_KEY / CINETPAY_SITE_ID vides), l'application
  *   fonctionne en MODE SIMULATION : le paroissien passe par une page de paiement
- *   factice qui marque la demande comme payée. Utile pour tester avant d'ouvrir
+ *   factice qui marque le paiement comme reçu. Utile pour tester avant d'ouvrir
  *   le compte marchand de la paroisse.
  * - Avec les clés, le paroissien est envoyé vers la page de paiement CinetPay
  *   (Orange Money, MTN MoMo, Moov Money, Wave), puis CinetPay prévient
@@ -20,13 +20,7 @@ export function modeSimulation() {
   return !process.env.CINETPAY_API_KEY || !process.env.CINETPAY_SITE_ID;
 }
 
-export async function demarrerPaiement(demandeId: string): Promise<string> {
-  const demande = await db.demandeMesse.findUniqueOrThrow({ where: { id: demandeId }, include: { type: true } });
-  const transactionId = `${demande.reference}-${Date.now().toString(36)}`;
-  await db.demandeMesse.update({ where: { id: demandeId }, data: { transactionId } });
-
-  if (modeSimulation()) return `/messe/paiement/${demande.id}`;
-
+async function lienCinetPay(transactionId: string, montant: number, description: string, retour: string) {
   const appUrl = process.env.APP_URL ?? "http://localhost:3000";
   const res = await fetch(`${API}/payment`, {
     method: "POST",
@@ -35,11 +29,11 @@ export async function demarrerPaiement(demandeId: string): Promise<string> {
       apikey: process.env.CINETPAY_API_KEY,
       site_id: process.env.CINETPAY_SITE_ID,
       transaction_id: transactionId,
-      amount: demande.montant,
+      amount: montant,
       currency: "XOF",
-      description: `Offrande ${demande.type.nom} ${demande.reference}`.replace(/[^\w\s-]/g, ""),
+      description: description.normalize("NFD").replace(/[^\w\s-]/g, ""),
       notify_url: `${appUrl}/api/paiement/notification`,
-      return_url: `${appUrl}/messe/confirmation/${demande.id}`,
+      return_url: `${appUrl}${retour}`,
       channels: "MOBILE_MONEY",
       lang: "FR",
     }),
@@ -47,7 +41,23 @@ export async function demarrerPaiement(demandeId: string): Promise<string> {
   const json = await res.json().catch(() => null);
   const url = json?.data?.payment_url;
   if (!url) throw new Error(`CinetPay n'a pas renvoyé de lien de paiement (${json?.code ?? res.status} ${json?.message ?? ""})`);
-  return url;
+  return url as string;
+}
+
+export async function demarrerPaiement(demandeId: string): Promise<string> {
+  const demande = await db.demandeMesse.findUniqueOrThrow({ where: { id: demandeId }, include: { type: true } });
+  const transactionId = `${demande.reference}-${Date.now().toString(36)}`;
+  await db.demandeMesse.update({ where: { id: demandeId }, data: { transactionId } });
+  if (modeSimulation()) return `/messe/paiement/${demande.id}`;
+  return lienCinetPay(transactionId, demande.montant, `Offrande ${demande.type.nom} ${demande.reference}`, `/messe/confirmation/${demande.id}`);
+}
+
+export async function demarrerPaiementContribution(id: string): Promise<string> {
+  const c = await db.contribution.findUniqueOrThrow({ where: { id } });
+  const transactionId = `${c.numeroRecu}-${Date.now().toString(36)}`;
+  await db.contribution.update({ where: { id }, data: { transactionId } });
+  if (modeSimulation()) return `/offrandes/paiement/${c.id}`;
+  return lienCinetPay(transactionId, c.montant, `Contribution ${c.numeroRecu}`, `/offrandes/recu/${c.id}`);
 }
 
 const MODES_CINETPAY: Record<string, ModePaiement> = {
@@ -61,27 +71,23 @@ const MODES_CINETPAY: Record<string, ModePaiement> = {
   WAVECI: "WAVE",
 };
 
-/** Vérifie auprès de CinetPay l'état d'une transaction et met la demande à jour. */
+/** Vérifie auprès de CinetPay l'état d'une transaction et met à jour la demande ou la contribution. */
 export async function verifierTransaction(transactionId: string) {
   const demande = await db.demandeMesse.findUnique({ where: { transactionId } });
-  if (!demande || demande.statut !== "EN_ATTENTE_PAIEMENT") return demande;
-  if (modeSimulation()) return demande;
+  const contribution = demande ? null : await db.contribution.findUnique({ where: { transactionId } });
+  const cible = demande ?? contribution;
+  if (!cible || cible.statut !== "EN_ATTENTE_PAIEMENT" || modeSimulation()) return;
 
   const res = await fetch(`${API}/payment/check`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      apikey: process.env.CINETPAY_API_KEY,
-      site_id: process.env.CINETPAY_SITE_ID,
-      transaction_id: transactionId,
-    }),
+    body: JSON.stringify({ apikey: process.env.CINETPAY_API_KEY, site_id: process.env.CINETPAY_SITE_ID, transaction_id: transactionId }),
   });
-  const json = await res.json().catch(() => null);
-  const data = json?.data;
-  if (data?.status === "ACCEPTED" && Number(data.amount) >= demande.montant) {
-    return marquerPayee(demande.id, MODES_CINETPAY[String(data.payment_method ?? "").toUpperCase()] ?? null);
-  }
-  return demande;
+  const data = (await res.json().catch(() => null))?.data;
+  if (data?.status !== "ACCEPTED" || Number(data.amount) < cible.montant) return;
+  const mode = MODES_CINETPAY[String(data.payment_method ?? "").toUpperCase()] ?? null;
+  if (demande) await marquerPayee(demande.id, mode);
+  else if (contribution) await marquerContributionPayee(contribution.id, mode);
 }
 
 export async function marquerPayee(demandeId: string, mode: ModePaiement | null, telephone?: string) {
@@ -91,8 +97,21 @@ export async function marquerPayee(demandeId: string, mode: ModePaiement | null,
   });
 }
 
+export async function marquerContributionPayee(id: string, mode: ModePaiement | null, telephone?: string) {
+  return db.contribution.update({
+    where: { id },
+    data: { statut: "PAYEE", payeeLe: new Date(), modePaiement: mode ?? undefined, telephonePaiement: telephone },
+  });
+}
+
 export async function nouvelleReference() {
   const annee = new Date().getFullYear();
   const n = await db.demandeMesse.count({ where: { reference: { startsWith: `MSE-${annee}-` } } });
   return `MSE-${annee}-${String(n + 1).padStart(4, "0")}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
+}
+
+export async function nouveauNumeroRecu() {
+  const annee = new Date().getFullYear();
+  const n = await db.contribution.count({ where: { numeroRecu: { startsWith: `R-${annee}-` } } });
+  return `R-${annee}-${String(n + 1).padStart(5, "0")}-${Math.random().toString(36).slice(2, 4).toUpperCase()}`;
 }

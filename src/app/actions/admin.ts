@@ -214,6 +214,7 @@ export async function enregistrerParoisse(form: FormData) {
       repasDetail: txt(form, "repasDetail") || "Midi et soir",
       joursRepas: jours("joursRepas"),
       joursNettoyage: jours("joursNettoyage"),
+      montantDenier: entier(form, "montantDenier"),
     },
   });
   retour(P, "Réglages enregistrés.");

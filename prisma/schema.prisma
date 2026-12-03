@@ -45,6 +45,7 @@ model Parametres {
   joursRepas     Int[]  @default([1, 2, 3, 4, 5, 6]) // 0 = dimanche ... 6 = samedi
   repasDetail    String @default("Midi et soir")
   joursNettoyage Int[]  @default([6])
+  montantDenier  Int    @default(0) // montant indicatif du denier du culte annuel, 0 = libre
 }
 
 model Utilisateur {
@@ -60,6 +61,7 @@ model Utilisateur {
   cebsGerees         Ceb[]           @relation("ResponsablesCeb")
   demandes           DemandeMesse[]  @relation("DemandesUtilisateur")
   demandesSaisies    DemandeMesse[]  @relation("DemandesSaisies")
+  contributions      Contribution[]  @relation("ContributionsUtilisateur")
   creeLe             DateTime        @default(now())
 }
 
@@ -211,4 +213,62 @@ model ActeSacrement {
 
   @@index([type, dateCelebration])
   @@index([nom])
+}
+
+enum TypeContribution {
+  DIME
+  DENIER_DU_CULTE
+  DON
+}
+
+enum StatutContribution {
+  EN_ATTENTE_PAIEMENT
+  PAYEE
+  ANNULEE
+}
+
+// Dîme, denier du culte et dons des paroissiens
+model Contribution {
+  id                String             @id @default(cuid())
+  numeroRecu        String             @unique // ex. R-2026-0001
+  type              TypeContribution
+  montant           Int // F CFA
+  annee             Int // année concernée (denier du culte de 2026, etc.)
+  periode           String? // ex. "Décembre" pour une dîme mensuelle
+  nomDonateur       String
+  statut            StatutContribution @default(EN_ATTENTE_PAIEMENT)
+  modePaiement      ModePaiement?
+  telephonePaiement String?
+  transactionId     String?            @unique
+  utilisateurId     String?
+  utilisateur       Utilisateur?       @relation("ContributionsUtilisateur", fields: [utilisateurId], references: [id], onDelete: SetNull)
+  cebId             String?
+  saisieParId       String?
+  payeeLe           DateTime?
+  creeLe            DateTime           @default(now())
+
+  @@index([annee, type])
+}
+
+enum CategorieEvenement {
+  MESSE
+  CELEBRATION
+  ACTIVITE
+  RETRAITE
+  FETE
+  AUTRE
+}
+
+// Programme de l'église : événements visibles par les paroissiens
+model Evenement {
+  id          String             @id @default(cuid())
+  titre       String
+  description String?
+  debut       DateTime
+  fin         DateTime?
+  lieu        String?
+  categorie   CategorieEvenement @default(ACTIVITE)
+  creeLe      DateTime           @default(now())
+
+  @@index([debut])
 }

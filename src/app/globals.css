@@ -104,7 +104,7 @@ td { padding: 10px 14px; border-top: 1px solid var(--ligne); vertical-align: mid
 .puce { font-size: 13px; background: var(--bleu-clair); border-radius: 999px; padding: 6px 12px; display: inline-flex; gap: 6px; align-items: center; }
 
 /* Barre d'onglets mobile (paroissien) */
-.barre-mobile { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid var(--bord); display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); padding: 6px 8px calc(10px + env(safe-area-inset-bottom)); z-index: 10; }
+.barre-mobile { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid var(--bord); display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); padding: 6px 4px calc(10px + env(safe-area-inset-bottom)); z-index: 10; }
 .barre-mobile a { min-height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 12px; font-weight: 500; color: var(--gris); text-decoration: none; }
 .barre-mobile a[aria-current="page"] { color: var(--bleu); font-weight: 700; }
 @media (min-width: 760px) { .barre-mobile { display: none; } .page { padding-bottom: 40px; } }

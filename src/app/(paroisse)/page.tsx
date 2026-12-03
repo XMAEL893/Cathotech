@@ -1,14 +1,15 @@
 import Link from "next/link";
 import { db, getParametres } from "@/lib/db";
 import { aUnRole, ROLES_EQUIPE, utilisateurCourant } from "@/lib/auth";
-import { classeStatut, dateCourte, dateLongue, jourUtc, LIBELLE_STATUT, LIBELLE_TOUR } from "@/lib/format";
+import { classeStatut, dateCourte, dateLongue, heure, jourUtc, LIBELLE_STATUT, LIBELLE_TOUR } from "@/lib/format";
+import { COULEURS, jourLiturgique, LIBELLE_TEMPS, lienLectures } from "@/lib/liturgie";
 
 export const dynamic = "force-dynamic";
 
 export default async function Accueil() {
   const aujourdhui = jourUtc();
   const dans7 = new Date(aujourdhui.getTime() + 7 * 86400000);
-  const [p, u, tours, annonces, activites] = await Promise.all([
+  const [p, u, tours, annonces, activites, evenements] = await Promise.all([
     getParametres(),
     utilisateurCourant(),
     db.tourPlanning.findMany({
@@ -27,7 +28,9 @@ export default async function Accueil() {
       orderBy: { date: "asc" },
       take: 5,
     }),
+    db.evenement.findMany({ where: { debut: { gte: aujourdhui, lt: dans7 } }, orderBy: { debut: "asc" }, take: 5 }),
   ]);
+  const liturgie = jourLiturgique(aujourdhui);
   const mesDemandes = u
     ? await db.demandeMesse.findMany({
         where: { utilisateurId: u.id, statut: { not: "ANNULEE" } },
@@ -45,6 +48,15 @@ export default async function Accueil() {
         <h1>{u ? `Bonjour, ${u.prenoms.split(" ")[0]}` : "Bienvenue"}</h1>
         <p className="muted">Que la paix du Christ soit avec vous.</p>
       </div>
+
+      <section className="carte" style={{ borderTop: `6px solid ${COULEURS[liturgie.couleur].hex}` }}>
+        <span className="muted petit">Aujourd&apos;hui · {LIBELLE_TEMPS[liturgie.temps]} · couleur {COULEURS[liturgie.couleur].libelle.toLowerCase()}</span>
+        <strong style={{ fontSize: 17 }}>{liturgie.nom}</strong>
+        <div className="rangee petit">
+          <a href={lienLectures(aujourdhui)} target="_blank" rel="noopener noreferrer">Lectures du jour</a>
+          <Link href="/agenda">Calendrier et programme</Link>
+        </div>
+      </section>
 
       {aUnRole(u, ROLES_EQUIPE) && (
         <Link href="/admin" className="btn btn-second">Ouvrir l&apos;espace secrétariat</Link>
@@ -84,6 +96,12 @@ export default async function Accueil() {
             <span className="muted petit">{LIBELLE_TOUR.REPAS_PRETRES}</span>
             <span style={{ fontWeight: 500 }}>{repas ? `${repas.ceb.nom} · ${dateLongue(repas.date)}` : "Pas encore planifié"}</span>
           </div>
+          {evenements.map((e) => (
+            <div className="pile" key={e.id}>
+              <span className="muted petit">Programme de l&apos;église</span>
+              <span style={{ fontWeight: 500 }}>{e.titre} · {dateCourte(e.debut)} à {heure(e.debut)}{e.lieu ? ` · ${e.lieu}` : ""}</span>
+            </div>
+          ))}
           {activites.map((a) => (
             <div className="pile" key={a.id}>
               <span className="muted petit">{a.mouvement.nom}</span>
@@ -91,6 +109,15 @@ export default async function Accueil() {
             </div>
           ))}
           <Link href="/plannings" className="petit">Voir tous les plannings</Link>
+        </section>
+
+        <section className="carte">
+          <h2>Dîme et denier du culte</h2>
+          <p className="muted">Soutenez la vie de la paroisse. Paiement par Mobile Money, reçu immédiat.</p>
+          <div className="rangee">
+            <Link href="/offrandes" className="btn">Donner ma dîme</Link>
+            <Link href="/offrandes?type=denier" className="btn btn-second">Denier du culte</Link>
+          </div>
         </section>
 
         <section className="carte">
