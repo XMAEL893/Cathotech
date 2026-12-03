@@ -115,6 +115,8 @@ model Mouvement {
   actif        Boolean             @default(true)
   responsables Utilisateur[]       @relation("ResponsablesMouvement")
   activites    ActiviteMouvement[]
+  membres      MembreMouvement[]
+  cotisation   Int                 @default(0) // cotisation mensuelle indicative, F CFA
   creeLe       DateTime            @default(now())
 }
 
@@ -125,6 +127,8 @@ model ActiviteMouvement {
   titre       String
   date        DateTime
   lieu        String?
+  compteRendu String? // compte rendu de la réunion
+  nbPresents  Int?
 }
 
 model TypeOffrande {
@@ -386,4 +390,30 @@ model PresenceCatechese {
   present       Boolean
 
   @@unique([seanceId, inscriptionId])
+}
+
+// Membres des mouvements et chorales, et leurs cotisations
+model MembreMouvement {
+  id            String                @id @default(cuid())
+  mouvementId   String
+  mouvement     Mouvement             @relation(fields: [mouvementId], references: [id], onDelete: Cascade)
+  nom           String
+  prenoms       String
+  telephone     String?
+  fonction      String? // président, trésorier, secrétaire, pupitre (chorale)…
+  utilisateurId String?
+  actif         Boolean               @default(true)
+  enAttente     Boolean               @default(false) // demande d'adhésion faite depuis l'application
+  cotisations   CotisationMouvement[]
+  creeLe        DateTime              @default(now())
+}
+
+model CotisationMouvement {
+  id        String          @id @default(cuid())
+  membreId  String
+  membre    MembreMouvement @relation(fields: [membreId], references: [id], onDelete: Cascade)
+  montant   Int
+  periode   String // ex. Décembre 2026
+  date      DateTime        @default(now())
+  mode      ModePaiement    @default(ESPECES)
 }

@@ -289,10 +289,15 @@ export async function enregistrerCompte(form: FormData) {
   const existant = await db.utilisateur.findUnique({ where: { telephone } });
   if (existant?.id === moi.id && !roles.includes("ADMIN")) retour(P, "Vous ne pouvez pas retirer votre propre rôle d'administrateur.", true);
   const cebsGerees = form.getAll("cebsGerees").map(String);
+  const mouvementsGeres = form.getAll("mouvementsGeres").map(String);
   if (existant) {
     await db.utilisateur.update({
       where: { id: existant.id },
-      data: { roles: roles.length ? roles : ["PAROISSIEN"], cebsGerees: { set: cebsGerees.map((id) => ({ id })) } },
+      data: {
+        roles: roles.length ? roles : ["PAROISSIEN"],
+        cebsGerees: { set: cebsGerees.map((id) => ({ id })) },
+        mouvementsGeres: { set: mouvementsGeres.map((id) => ({ id })) },
+      },
     });
     retour(P, "Compte mis à jour.");
   }
@@ -308,6 +313,7 @@ export async function enregistrerCompte(form: FormData) {
       motDePasse: await hacherMotDePasse(mdp),
       roles: roles.length ? roles : ["PAROISSIEN"],
       cebsGerees: { connect: cebsGerees.map((id) => ({ id })) },
+      mouvementsGeres: { connect: mouvementsGeres.map((id) => ({ id })) },
     },
   });
   retour(P, "Compte créé.");

@@ -12,7 +12,7 @@ export default async function Mouvements({ searchParams }: { searchParams: Promi
   });
   return (
     <>
-      <h1>Programme des mouvements</h1>
+      <h1>Mouvements et chorales</h1>
       <Message ok={sp.ok} erreur={sp.erreur} />
       {mouvements.length === 0 && <p className="alerte alerte-info">Aucun mouvement. Ajoutez-les dans les Paramètres.</p>}
       {mouvements.length > 0 && (
@@ -32,7 +32,10 @@ export default async function Mouvements({ searchParams }: { searchParams: Promi
       <div className="grille">
         {mouvements.map((m) => (
           <section className="carte" key={m.id}>
-            <h2>{m.nom}</h2>
+            <div className="rangee" style={{ justifyContent: "space-between" }}>
+              <h2>{m.nom}</h2>
+              <a className="btn btn-petit btn-second" href={`/mouvements/${m.id}`}>Membres et cotisations</a>
+            </div>
             {m.activites.length === 0 && <p className="muted petit">Aucune activité à venir.</p>}
             {m.activites.map((a) => (
               <div className="ligne" key={a.id}>

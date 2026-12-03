@@ -17,7 +17,7 @@ export default async function Parametres({ searchParams }: { searchParams: Promi
     db.ceb.findMany({ orderBy: { nom: "asc" }, include: { responsables: true, _count: { select: { familles: true } } } }),
     db.typeOffrande.findMany({ orderBy: [{ ordre: "asc" }, { montant: "asc" }] }),
     db.mouvement.findMany({ orderBy: { nom: "asc" } }),
-    db.utilisateur.findMany({ where: { NOT: { roles: { equals: ["PAROISSIEN"] } } }, include: { cebsGerees: true }, orderBy: { nom: "asc" } }),
+    db.utilisateur.findMany({ where: { NOT: { roles: { equals: ["PAROISSIEN"] } } }, include: { cebsGerees: true, mouvementsGeres: true }, orderBy: { nom: "asc" } }),
   ]);
 
   return (
@@ -128,7 +128,7 @@ export default async function Parametres({ searchParams }: { searchParams: Promi
               <div className="ligne" key={e.id}>
                 <div className="pile">
                   <span style={{ fontWeight: 500 }}>{e.prenoms} {e.nom} · {e.telephone}</span>
-                  <span className="muted petit">{e.roles.map((r) => LIBELLE_ROLE[r]).join(", ")}{e.cebsGerees.length ? ` (${e.cebsGerees.map((c) => c.nom).join(", ")})` : ""}</span>
+                  <span className="muted petit">{e.roles.map((r) => LIBELLE_ROLE[r]).join(", ")}{[...e.cebsGerees, ...e.mouvementsGeres].length ? ` (${[...e.cebsGerees, ...e.mouvementsGeres].map((c) => c.nom).join(", ")})` : ""}</span>
                 </div>
               </div>
             ))}
@@ -152,6 +152,11 @@ export default async function Parametres({ searchParams }: { searchParams: Promi
               <label className="champ">Responsable des CEB (facultatif)
                 <select name="cebsGerees" multiple style={{ minHeight: 100, padding: 8 }}>
                   {cebs.filter((c) => c.actif).map((c) => <option key={c.id} value={c.id}>{c.nom}</option>)}
+                </select>
+              </label>
+              <label className="champ">Responsable des mouvements (facultatif)
+                <select name="mouvementsGeres" multiple style={{ minHeight: 100, padding: 8 }}>
+                  {mouvements.filter((m) => m.actif).map((m) => <option key={m.id} value={m.id}>{m.nom}</option>)}
                 </select>
               </label>
               <button className="btn" type="submit" style={{ alignSelf: "flex-start" }}>Enregistrer le compte</button>
