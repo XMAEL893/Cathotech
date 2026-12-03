@@ -28,6 +28,7 @@ export default async function LayoutAdmin({ children }: { children: React.ReactN
         <NavLien href="/admin/contributions">Dîme et denier du culte</NavLien>
         <NavLien href="/admin/programme">Programme de l&apos;église</NavLien>
         <NavLien href="/admin/paroissiens">Familles et paroissiens</NavLien>
+        <NavLien href="/admin/malades">Malades à visiter</NavLien>
         <NavLien href="/admin/mouvements">Mouvements</NavLien>
         <NavLien href="/admin/annonces">Annonces</NavLien>
         {aUnRole(u, ["ADMIN", "SECRETARIAT"]) && <NavLien href="/admin/parametres">Paramètres</NavLien>}

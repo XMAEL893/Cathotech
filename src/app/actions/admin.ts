@@ -169,9 +169,27 @@ export async function ajouterMembre(form: FormData) {
       telephone: txt(form, "telephone") || null,
       sexe: txt(form, "sexe") || null,
       dateNaissance: naissance ? new Date(`${naissance}T00:00:00Z`) : null,
+      baptise: form.get("baptise") === "on",
+      communie: form.get("communie") === "on",
+      confirme: form.get("confirme") === "on",
+      marieEglise: form.get("marieEglise") === "on",
     },
   });
   retour(`/admin/paroissiens?famille=${familleId}`, "Membre ajouté.");
+}
+
+export async function modifierSacrementsMembre(form: FormData) {
+  await exigerRole(ROLES_GESTION);
+  await db.paroissien.update({
+    where: { id: txt(form, "id") },
+    data: {
+      baptise: form.get("baptise") === "on",
+      communie: form.get("communie") === "on",
+      confirme: form.get("confirme") === "on",
+      marieEglise: form.get("marieEglise") === "on",
+    },
+  });
+  retour(`/admin/paroissiens?famille=${txt(form, "familleId")}`, "Sacrements mis à jour.");
 }
 
 export async function supprimerMembre(form: FormData) {

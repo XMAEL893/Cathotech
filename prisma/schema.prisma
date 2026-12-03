@@ -74,6 +74,7 @@ model Ceb {
   membres      Utilisateur[]
   familles     Famille[]
   tours        TourPlanning[]
+  malades      Malade[]
   creeLe       DateTime      @default(now())
 }
 
@@ -98,6 +99,11 @@ model Paroissien {
   familleId     String?
   famille       Famille?  @relation(fields: [familleId], references: [id], onDelete: SetNull)
   actes         ActeSacrement[]
+  // Sacrements reçus (cochés à la main quand l'acte n'est pas dans le registre)
+  baptise       Boolean   @default(false)
+  communie      Boolean   @default(false)
+  confirme      Boolean   @default(false)
+  marieEglise   Boolean   @default(false)
   notes         String?
   creeLe        DateTime  @default(now())
 }
@@ -285,4 +291,38 @@ model Evenement {
   creeLe      DateTime           @default(now())
 
   @@index([debut])
+}
+
+// Malades et personnes âgées à visiter
+model Malade {
+  id           String        @id @default(cuid())
+  nom          String
+  prenoms      String
+  telephone    String?
+  quartier     String? // adresse ou repère pour trouver la maison
+  lieu         String? // à domicile, hôpital…
+  cebId        String?
+  ceb          Ceb?          @relation(fields: [cebId], references: [id], onDelete: SetNull)
+  paroissienId String?
+  situation    String? // ce que le prêtre doit savoir
+  signalePar   String? // nom et téléphone de la personne qui a signalé
+  actif        Boolean       @default(true)
+  visites      VisiteMalade[]
+  creeLe       DateTime      @default(now())
+}
+
+model VisiteMalade {
+  id        String   @id @default(cuid())
+  maladeId  String
+  malade    Malade   @relation(fields: [maladeId], references: [id], onDelete: Cascade)
+  date      DateTime @db.Date
+  visiteur  String?
+  faite     Boolean  @default(false)
+  communion Boolean  @default(false)
+  onction   Boolean  @default(false) // onction des malades
+  confession Boolean @default(false)
+  notes     String?
+  creeLe    DateTime @default(now())
+
+  @@index([date])
 }

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { ajouterFamille, ajouterMembre, supprimerMembre } from "@/app/actions/admin";
+import { ajouterFamille, ajouterMembre, modifierSacrementsMembre, supprimerMembre } from "@/app/actions/admin";
 import { Message } from "@/components/Message";
 
 export default async function Paroissiens({ searchParams }: { searchParams: Promise<{ ceb?: string; q?: string; famille?: string; ok?: string; erreur?: string }> }) {
@@ -20,6 +20,26 @@ export default async function Paroissiens({ searchParams }: { searchParams: Prom
     sp.famille ? db.famille.findUnique({ where: { id: sp.famille }, include: { ceb: true, membres: { orderBy: { creeLe: "asc" } } } }) : null,
     db.utilisateur.count(),
   ]);
+  // Actes du registre correspondant aux membres (même nom et prénoms)
+  const actes = famille?.membres.length
+    ? await db.acteSacrement.findMany({
+        where: {
+          OR: famille.membres.flatMap((m) => [
+            { paroissienId: m.id },
+            { nom: { equals: m.nom, mode: "insensitive" as const }, prenoms: { equals: m.prenoms, mode: "insensitive" as const } },
+          ]),
+        },
+        select: { id: true, type: true, numero: true, nom: true, prenoms: true, paroissienId: true },
+      })
+    : [];
+  const actesDe = (m: { id: string; nom: string; prenoms: string }) =>
+    actes.filter((a) => a.paroissienId === m.id || (a.nom.toLowerCase() === m.nom.toLowerCase() && a.prenoms.toLowerCase() === m.prenoms.toLowerCase()));
+  const SACR = [
+    { champ: "baptise", court: "Baptême", type: "BAPTEME" },
+    { champ: "communie", court: "Communion", type: "PREMIERE_COMMUNION" },
+    { champ: "confirme", court: "Confirmation", type: "CONFIRMATION" },
+    { champ: "marieEglise", court: "Mariage", type: "MARIAGE" },
+  ] as const;
 
   return (
     <>
@@ -57,18 +77,46 @@ export default async function Paroissiens({ searchParams }: { searchParams: Prom
           <section className="carte">
             <h2>Famille {famille.nom}</h2>
             <p className="muted petit">{famille.ceb?.nom ?? "Sans CEB"}{famille.quartier ? ` · ${famille.quartier}` : ""}{famille.telephone ? ` · ${famille.telephone}` : ""}</p>
-            {famille.membres.map((m) => (
-              <div className="ligne" key={m.id}>
-                <div className="pile">
-                  <span style={{ fontWeight: 500 }}>{m.prenoms} {m.nom}</span>
-                  <span className="muted petit">{[m.sexe, m.dateNaissance ? `né(e) le ${m.dateNaissance.toISOString().slice(0, 10).split("-").reverse().join("/")}` : null, m.telephone].filter(Boolean).join(" · ") || "—"}</span>
+            {famille.membres.map((m) => {
+              const sesActes = actesDe(m);
+              return (
+                <div key={m.id} style={{ borderTop: "1px solid var(--ligne)", padding: "10px 0", display: "flex", flexDirection: "column", gap: 8 }}>
+                  <div className="rangee" style={{ justifyContent: "space-between" }}>
+                    <div className="pile">
+                      <span style={{ fontWeight: 500 }}>{m.prenoms} {m.nom}</span>
+                      <span className="muted petit">{[m.sexe, m.dateNaissance ? `né(e) le ${m.dateNaissance.toISOString().slice(0, 10).split("-").reverse().join("/")}` : null, m.telephone].filter(Boolean).join(" · ") || "—"}</span>
+                    </div>
+                    <form action={supprimerMembre}>
+                      <input type="hidden" name="id" value={m.id} /><input type="hidden" name="familleId" value={famille.id} />
+                      <button className="btn btn-petit btn-danger" type="submit">Retirer</button>
+                    </form>
+                  </div>
+                  <div className="rangee" style={{ gap: 6 }}>
+                    {SACR.map((x) => {
+                      const acte = sesActes.find((a) => a.type === x.type);
+                      const recu = !!acte || m[x.champ];
+                      return acte ? (
+                        <Link key={x.champ} href={`/admin/sacrements/${acte.id}`} className="pill pill-ok" style={{ textDecoration: "none" }}>{x.court} · {acte.numero}</Link>
+                      ) : (
+                        <span key={x.champ} className={recu ? "pill pill-ok" : "pill pill-neutre"}>{recu ? "✓ " : ""}{x.court}</span>
+                      );
+                    })}
+                  </div>
+                  <details>
+                    <summary className="petit" style={{ cursor: "pointer", color: "var(--bleu)" }}>Cocher les sacrements reçus hors registre</summary>
+                    <form action={modifierSacrementsMembre} className="rangee" style={{ gap: 6, marginTop: 8 }}>
+                      <input type="hidden" name="id" value={m.id} /><input type="hidden" name="familleId" value={famille.id} />
+                      {SACR.map((x) => (
+                        <label key={x.champ} className="choix" style={{ minHeight: 40, padding: "0 10px" }}>
+                          <input type="checkbox" name={x.champ} defaultChecked={m[x.champ]} />{x.court}
+                        </label>
+                      ))}
+                      <button className="btn btn-petit btn-second" type="submit">Enregistrer</button>
+                    </form>
+                  </details>
                 </div>
-                <form action={supprimerMembre}>
-                  <input type="hidden" name="id" value={m.id} /><input type="hidden" name="familleId" value={famille.id} />
-                  <button className="btn btn-petit btn-danger" type="submit">Retirer</button>
-                </form>
-              </div>
-            ))}
+              );
+            })}
             <form action={ajouterMembre} className="formulaire" style={{ borderTop: "1px solid var(--ligne)", paddingTop: 12 }}>
               <input type="hidden" name="familleId" value={famille.id} />
               <strong>Ajouter un membre</strong>
@@ -81,6 +129,14 @@ export default async function Paroissiens({ searchParams }: { searchParams: Prom
                 <label className="champ">Date de naissance<input type="date" name="dateNaissance" /></label>
                 <label className="champ">Téléphone<input type="tel" name="telephone" /></label>
               </div>
+              <fieldset>
+                <legend>Sacrements déjà reçus</legend>
+                <div className="rangee" style={{ gap: 6 }}>
+                  {SACR.map((x) => (
+                    <label key={x.champ} className="choix" style={{ minHeight: 40, padding: "0 10px" }}><input type="checkbox" name={x.champ} />{x.court}</label>
+                  ))}
+                </div>
+              </fieldset>
               <button className="btn btn-petit" type="submit" style={{ alignSelf: "flex-start" }}>Ajouter</button>
             </form>
           </section>
