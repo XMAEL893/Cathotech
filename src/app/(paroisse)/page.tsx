@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BoutonNotifications } from "@/components/BoutonNotifications";
+import { MesResponsabilites } from "@/components/MesResponsabilites";
 import { db, getParametres } from "@/lib/db";
 import { aUnRole, ROLES_EQUIPE, utilisateurCourant } from "@/lib/auth";
 import { classeStatut, dateCourte, dateLongue, heure, jourUtc, LIBELLE_STATUT, LIBELLE_TOUR } from "@/lib/format";
@@ -64,6 +65,7 @@ export default async function Accueil() {
       )}
 
       <div className="grille">
+        <MesResponsabilites u={u} />
         <section className="carte">
           <h2>Demander une messe</h2>
           <p className="muted">Pour un défunt, une action de grâce ou une intention particulière. Paiement de l&apos;offrande par Mobile Money.</p>

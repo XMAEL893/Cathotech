@@ -273,29 +273,44 @@ export async function enregistrerMouvement(form: FormData) {
   retour(P, "Mouvement enregistré.");
 }
 
-const ROLES: Role[] = ["ADMIN", "SECRETARIAT", "PRETRE", "RESPONSABLE_CEB", "RESPONSABLE_MOUVEMENT", "PAROISSIEN"];
+const ROLES: Role[] = ["ADMIN", "SECRETARIAT", "PRETRE", "RESPONSABLE_CEB", "RESPONSABLE_MOUVEMENT", "CATECHISTE", "PAROISSIEN"];
 
+/**
+ * Création d'un compte ou changement de ses rôles, par l'administrateur ou le secrétariat.
+ * Le secrétariat ne peut ni donner le rôle d'administrateur ni modifier le compte d'un administrateur.
+ */
 export async function enregistrerCompte(form: FormData) {
-  const moi = await exigerRole(["ADMIN"]);
+  const moi = await exigerRole(ROLES_GESTION);
+  const estAdmin = moi.roles.includes("ADMIN");
   const telephone = normaliserTelephone(txt(form, "telephone"));
-  const roles = form.getAll("roles").map(String).filter((r): r is Role => ROLES.includes(r as Role));
+  let roles = form.getAll("roles").map(String).filter((r): r is Role => ROLES.includes(r as Role));
+  if (!estAdmin) roles = roles.filter((r) => r !== "ADMIN");
+  if (!roles.length) roles = ["PAROISSIEN"];
   const existant = await db.utilisateur.findUnique({ where: { telephone } });
-  if (existant?.id === moi.id && !roles.includes("ADMIN")) retour(P, "Vous ne pouvez pas retirer votre propre rôle d'administrateur.", true);
-  const cebsGerees = form.getAll("cebsGerees").map(String);
-  const mouvementsGeres = form.getAll("mouvementsGeres").map(String);
+  if (existant?.roles.includes("ADMIN") && !estAdmin) retour(P, "Seul l'administrateur peut modifier le compte d'un administrateur.", true);
+  if (existant?.id === moi.id && estAdmin && !roles.includes("ADMIN")) retour(P, "Vous ne pouvez pas retirer votre propre rôle d'administrateur.", true);
+  const ids = (k: string) => form.getAll(k).map(String).filter(Boolean);
+  const liens = {
+    cebsGerees: ids("cebsGerees"),
+    mouvementsGeres: ids("mouvementsGeres"),
+    groupesCatechese: ids("groupesCatechese"),
+  };
+  const mdp = txt(form, "motDePasse");
+  if (mdp && mdp.length < 6) retour(P, "Le mot de passe doit faire au moins 6 caractères.", true);
   if (existant) {
     await db.utilisateur.update({
       where: { id: existant.id },
       data: {
-        roles: roles.length ? roles : ["PAROISSIEN"],
-        cebsGerees: { set: cebsGerees.map((id) => ({ id })) },
-        mouvementsGeres: { set: mouvementsGeres.map((id) => ({ id })) },
+        roles,
+        cebsGerees: { set: liens.cebsGerees.map((id) => ({ id })) },
+        mouvementsGeres: { set: liens.mouvementsGeres.map((id) => ({ id })) },
+        groupesCatechese: { set: liens.groupesCatechese.map((id) => ({ id })) },
+        ...(mdp ? { motDePasse: await hacherMotDePasse(mdp) } : {}),
       },
     });
-    retour(P, "Compte mis à jour.");
+    retour(P, `Compte de ${existant.prenoms} ${existant.nom} mis à jour${mdp ? ", avec le nouveau mot de passe" : ""}.`);
   }
-  const mdp = txt(form, "motDePasse");
-  if (!txt(form, "nom") || !txt(form, "prenoms") || mdp.length < 6 || telephone.length < 8) {
+  if (!txt(form, "nom") || !txt(form, "prenoms") || !mdp || telephone.length < 8) {
     retour(P, "Pour un nouveau compte : nom, prénoms, téléphone et mot de passe (6 caractères minimum).", true);
   }
   await db.utilisateur.create({
@@ -304,9 +319,10 @@ export async function enregistrerCompte(form: FormData) {
       nom: txt(form, "nom"),
       prenoms: txt(form, "prenoms"),
       motDePasse: await hacherMotDePasse(mdp),
-      roles: roles.length ? roles : ["PAROISSIEN"],
-      cebsGerees: { connect: cebsGerees.map((id) => ({ id })) },
-      mouvementsGeres: { connect: mouvementsGeres.map((id) => ({ id })) },
+      roles,
+      cebsGerees: { connect: liens.cebsGerees.map((id) => ({ id })) },
+      mouvementsGeres: { connect: liens.mouvementsGeres.map((id) => ({ id })) },
+      groupesCatechese: { connect: liens.groupesCatechese.map((id) => ({ id })) },
     },
   });
   retour(P, "Compte créé.");

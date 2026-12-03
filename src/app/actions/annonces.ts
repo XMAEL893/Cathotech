@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db, getParametres } from "@/lib/db";
-import { exigerRole, ROLES_GESTION } from "@/lib/auth";
+import { exigerConnexion, exigerRole, ROLES_GESTION } from "@/lib/auth";
+import { peutGererCeb } from "@/lib/droits";
 import { destinataires, envoyerPush, envoyerSms } from "@/lib/notifications";
 
 const txt = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -71,4 +72,27 @@ export async function supprimerAnnonce(form: FormData) {
   await exigerRole(ROLES_GESTION);
   await db.annonce.delete({ where: { id: txt(form, "id") } }).catch(() => null);
   fin("Annonce supprimée.");
+}
+
+/** Message d'un responsable de CEB aux membres de sa CEB (notification sur téléphone, gratuite). */
+export async function envoyerMessageCeb(form: FormData) {
+  const u = await exigerConnexion("/");
+  const cebId = txt(form, "cebId");
+  const P = `/ceb/${cebId}`;
+  const retourCeb = (msg: string, erreur = false): never => redirect(`${P}?${erreur ? "erreur" : "ok"}=${encodeURIComponent(msg)}`);
+  if (!(await peutGererCeb(u, cebId))) redirect("/");
+  const titre = txt(form, "titre");
+  const corps = txt(form, "contenu");
+  if (!titre || !corps) retourCeb("Indiquez un titre et un message.", true);
+  const pub = await destinataires(`CEB:${cebId}`);
+  const abos = await db.abonnementPush.findMany({ where: { utilisateurId: { in: pub.utilisateurs ?? [] } } });
+  let ok = 0;
+  try {
+    ok = await envoyerPush(abos, { titre: `${pub.libelle} : ${titre}`, corps, url: "/" });
+  } catch (e) {
+    console.error(e);
+    retourCeb("L'envoi a échoué. Réessayez plus tard.", true);
+  }
+  await db.envoiNotification.create({ data: { canal: "PUSH", public: `${pub.libelle} (par ${u.prenoms} ${u.nom})`, destinataires: abos.length, reussis: ok } });
+  retourCeb(`Message reçu sur ${ok} téléphone(s). Les membres sans notification activée ne l'ont pas reçu : pensez aussi au groupe WhatsApp.`);
 }

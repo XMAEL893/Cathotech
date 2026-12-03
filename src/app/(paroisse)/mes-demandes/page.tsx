@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { MesResponsabilites } from "@/components/MesResponsabilites";
 import { db } from "@/lib/db";
 import { exigerConnexion } from "@/lib/auth";
 import { reprendrePaiement } from "@/app/actions/messe";
@@ -17,6 +18,7 @@ export default async function MesDemandes() {
   });
   return (
     <main className="page page-etroite">
+      <MesResponsabilites u={u} />
       <h1>Mes demandes de messe</h1>
       <Link href="/messe" className="btn">Nouvelle demande</Link>
       {demandes.length === 0 && <p className="muted">Vous n&apos;avez encore fait aucune demande.</p>}

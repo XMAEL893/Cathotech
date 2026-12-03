@@ -2,23 +2,34 @@ import { db, getParametres } from "@/lib/db";
 import { aUnRole, exigerRole } from "@/lib/auth";
 import { enregistrerCeb, enregistrerCompte, enregistrerMouvement, enregistrerParoisse, enregistrerTypeOffrande } from "@/app/actions/admin";
 import { fcfa, JOURS, LIBELLE_ROLE } from "@/lib/format";
+import { anneePastorale } from "@/lib/catechese";
 import { Message } from "@/components/Message";
 import type { Role } from "@prisma/client";
 
-const ROLES: Role[] = ["ADMIN", "SECRETARIAT", "PRETRE", "RESPONSABLE_CEB", "RESPONSABLE_MOUVEMENT", "PAROISSIEN"];
+const ROLES: Role[] = ["ADMIN", "SECRETARIAT", "PRETRE", "RESPONSABLE_CEB", "RESPONSABLE_MOUVEMENT", "CATECHISTE", "PAROISSIEN"];
 const ORDRE_JOURS = [1, 2, 3, 4, 5, 6, 0];
 
-export default async function Parametres({ searchParams }: { searchParams: Promise<{ ok?: string; erreur?: string }> }) {
+export default async function Parametres({ searchParams }: { searchParams: Promise<{ ok?: string; erreur?: string; compte?: string; tel?: string }> }) {
   const sp = await searchParams;
   const u = await exigerRole(["ADMIN", "SECRETARIAT"]);
   const admin = aUnRole(u, ["ADMIN"]);
-  const [p, cebs, types, mouvements, equipe] = await Promise.all([
+  const [p, cebs, types, mouvements, equipe, groupes] = await Promise.all([
     getParametres(),
     db.ceb.findMany({ orderBy: { nom: "asc" }, include: { responsables: true, _count: { select: { familles: true } } } }),
     db.typeOffrande.findMany({ orderBy: [{ ordre: "asc" }, { montant: "asc" }] }),
     db.mouvement.findMany({ orderBy: { nom: "asc" } }),
-    db.utilisateur.findMany({ where: { NOT: { roles: { equals: ["PAROISSIEN"] } } }, include: { cebsGerees: true, mouvementsGeres: true }, orderBy: { nom: "asc" } }),
+    db.utilisateur.findMany({ where: { NOT: { roles: { equals: ["PAROISSIEN"] } } }, include: { cebsGerees: true, mouvementsGeres: true, groupesCatechese: true }, orderBy: { nom: "asc" } }),
+    db.groupeCatechese.findMany({ where: { actif: true, anneePastorale: { gte: anneePastorale() } }, orderBy: [{ anneePastorale: "asc" }, { nom: "asc" }] }),
   ]);
+  const rolesProposes = ROLES.filter((r) => admin || r !== "ADMIN");
+  // Compte à modifier : choisi dans la liste, ou cherché par numéro.
+  const telCherche = (sp.tel ?? "").replace(/[^\d+]/g, "");
+  const choisi = sp.compte || telCherche
+    ? await db.utilisateur.findFirst({
+        where: sp.compte ? { id: sp.compte } : { telephone: telCherche },
+        include: { cebsGerees: true, mouvementsGeres: true, groupesCatechese: true },
+      })
+    : null;
 
   return (
     <>
@@ -121,45 +132,64 @@ export default async function Parametres({ searchParams }: { searchParams: Promi
           </form>
         </section>
 
-        {admin && (
+        {(
           <section className="carte">
             <h2>Comptes et rôles</h2>
-            <p className="muted petit">Pour donner un rôle à quelqu&apos;un qui a déjà un compte, indiquez seulement son numéro et cochez ses rôles. Pour créer un compte, remplissez aussi nom, prénoms et mot de passe.</p>
+            <p className="muted petit">
+              Les paroissiens créent leur compte eux-mêmes avec « Inscription ». Pour donner un rôle à quelqu&apos;un qui a déjà un compte, cherchez son numéro
+              ou cliquez sur « Modifier ». Pour créer un compte, remplissez aussi nom, prénoms et mot de passe.
+              Si quelqu&apos;un a oublié son mot de passe, cherchez son numéro et donnez-lui un nouveau mot de passe.
+              {!admin && " Seul l'administrateur peut donner ou retirer le rôle d'administrateur."}
+            </p>
             {equipe.map((e) => (
               <div className="ligne" key={e.id}>
                 <div className="pile">
                   <span style={{ fontWeight: 500 }}>{e.prenoms} {e.nom} · {e.telephone}</span>
-                  <span className="muted petit">{e.roles.map((r) => LIBELLE_ROLE[r]).join(", ")}{[...e.cebsGerees, ...e.mouvementsGeres].length ? ` (${[...e.cebsGerees, ...e.mouvementsGeres].map((c) => c.nom).join(", ")})` : ""}</span>
+                  <span className="muted petit">{e.roles.map((r) => LIBELLE_ROLE[r]).join(", ")}{[...e.cebsGerees, ...e.mouvementsGeres, ...e.groupesCatechese].length ? ` (${[...e.cebsGerees, ...e.mouvementsGeres, ...e.groupesCatechese].map((c) => c.nom).join(", ")})` : ""}</span>
                 </div>
+                {(admin || !e.roles.includes("ADMIN")) && <a className="btn btn-petit btn-second" href={`/admin/parametres?compte=${e.id}#compte`}>Modifier</a>}
               </div>
             ))}
-            <form action={enregistrerCompte} className="formulaire" style={{ borderTop: "1px solid var(--ligne)", paddingTop: 12 }}>
-              <label className="champ">Téléphone<input name="telephone" type="tel" required /></label>
-              <div className="form-ligne">
+            <form method="get" action="/admin/parametres#compte" className="form-ligne" style={{ alignItems: "flex-end", borderTop: "1px solid var(--ligne)", paddingTop: 12 }}>
+              <label className="champ">Chercher un paroissien par son numéro<input name="tel" type="tel" defaultValue={sp.tel ?? ""} /></label>
+              <button className="btn btn-petit btn-second" type="submit">Chercher</button>
+            </form>
+            {telCherche && !choisi && <p className="muted petit">Aucun compte avec ce numéro : remplissez le formulaire pour le créer.</p>}
+            <form id="compte" key={choisi?.id ?? "nouveau"} action={enregistrerCompte} className="formulaire" style={{ borderTop: "1px solid var(--ligne)", paddingTop: 12 }}>
+              <h3 style={{ margin: 0 }}>{choisi ? `Modifier le compte de ${choisi.prenoms} ${choisi.nom}` : "Nouveau compte"}</h3>
+              {choisi && <a className="petit" href="/admin/parametres#compte">Créer plutôt un nouveau compte</a>}
+              <label className="champ">Téléphone<input name="telephone" type="tel" required defaultValue={choisi?.telephone ?? telCherche} readOnly={!!choisi} /></label>
+              {!choisi && <div className="form-ligne">
                 <label className="champ">Nom<input name="nom" /></label>
                 <label className="champ">Prénoms<input name="prenoms" /></label>
-              </div>
-              <label className="champ">Mot de passe (nouveau compte)<input name="motDePasse" type="password" autoComplete="new-password" /></label>
+              </div>}
+              <label className="champ">Mot de passe (nouveau compte, ou pour remplacer un mot de passe oublié)<input name="motDePasse" type="text" autoComplete="off" /></label>
               <fieldset>
                 <legend>Rôles</legend>
                 <div className="rangee" style={{ gap: 6 }}>
-                  {ROLES.map((r) => (
+                  {rolesProposes.map((r) => (
                     <label className="choix" key={r} style={{ minHeight: 44, padding: "0 12px" }}>
-                      <input type="checkbox" name="roles" value={r} defaultChecked={r === "PAROISSIEN"} />{LIBELLE_ROLE[r]}
+                      <input type="checkbox" name="roles" value={r} defaultChecked={choisi ? choisi.roles.includes(r) : r === "PAROISSIEN"} />{LIBELLE_ROLE[r]}
                     </label>
                   ))}
                 </div>
               </fieldset>
               <label className="champ">Responsable des CEB (facultatif)
-                <select name="cebsGerees" multiple style={{ minHeight: 100, padding: 8 }}>
+                <select name="cebsGerees" multiple style={{ minHeight: 100, padding: 8 }} defaultValue={choisi?.cebsGerees.map((c) => c.id) ?? []}>
                   {cebs.filter((c) => c.actif).map((c) => <option key={c.id} value={c.id}>{c.nom}</option>)}
                 </select>
               </label>
               <label className="champ">Responsable des mouvements (facultatif)
-                <select name="mouvementsGeres" multiple style={{ minHeight: 100, padding: 8 }}>
+                <select name="mouvementsGeres" multiple style={{ minHeight: 100, padding: 8 }} defaultValue={choisi?.mouvementsGeres.map((m) => m.id) ?? []}>
                   {mouvements.filter((m) => m.actif).map((m) => <option key={m.id} value={m.id}>{m.nom}</option>)}
                 </select>
               </label>
+              <label className="champ">Catéchiste des groupes (facultatif)
+                <select name="groupesCatechese" multiple style={{ minHeight: 100, padding: 8 }} defaultValue={choisi?.groupesCatechese.map((g) => g.id) ?? []}>
+                  {groupes.map((g) => <option key={g.id} value={g.id}>{g.nom} · {g.anneePastorale}</option>)}
+                </select>
+              </label>
+              <p className="muted petit">Sur ordinateur, maintenez Ctrl pour choisir plusieurs éléments dans une liste.</p>
               <button className="btn" type="submit" style={{ alignSelf: "flex-start" }}>Enregistrer le compte</button>
             </form>
           </section>

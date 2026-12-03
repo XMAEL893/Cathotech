@@ -53,3 +53,9 @@ Next.js 15 (App Router, actions serveur), Prisma 6, PostgreSQL. Application web 
 - **Notifications sur téléphone** (gratuites) : rien à configurer, les clés sont créées automatiquement. Chaque paroissien clique sur « Recevoir les annonces sur ce téléphone » sur la page d'accueil (sur iPhone, après avoir installé l'application).
 - **WhatsApp** : chaque annonce a un bouton « Partager sur WhatsApp » qui prépare le message pour un groupe.
 - **SMS** (facultatif, payant) : créer un compte sur developer.orange.com (Orange SMS API Côte d'Ivoire), puis ajouter dans Vercel les variables `ORANGE_SMS_CLIENT_ID`, `ORANGE_SMS_CLIENT_SECRET`, `ORANGE_SMS_EXPEDITEUR` (et `ORANGE_SMS_NOM` si un nom d'expéditeur est validé), et redéployer.
+
+## Comptes et rôles
+
+- Les paroissiens créent leur compte eux-mêmes (« Inscription »).
+- L'administrateur **et le secrétariat** gèrent les comptes dans Paramètres → Comptes et rôles (le secrétariat ne peut ni donner le rôle d'administrateur ni modifier un administrateur). On peut y remplacer un mot de passe oublié.
+- Rôles : Administrateur, Secrétariat, Prêtre, Responsable de CEB (page de sa CEB), Responsable de mouvement (page de son mouvement), Catéchiste (ses groupes : appel, inscriptions, statuts), Paroissien.

@@ -5,13 +5,23 @@ import { redirect } from "next/navigation";
 import type { StatutCatechumene, TypeSacrement } from "@prisma/client";
 import { db } from "@/lib/db";
 import { exigerConnexion, exigerRole, ROLES_GESTION } from "@/lib/auth";
+import { peutGererGroupe } from "@/lib/droits";
 import { anneePastorale } from "@/lib/catechese";
 
 const txt = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const jour = (v: string) => (v ? new Date(`${v}T00:00:00Z`) : null);
 function fin(chemin: string, msg: string, erreur = false): never {
   revalidatePath("/admin/catechese", "layout");
+  revalidatePath("/catechese", "layout");
   redirect(`${chemin}${chemin.includes("?") ? "&" : "?"}${erreur ? "erreur" : "ok"}=${encodeURIComponent(msg)}`);
+}
+/** Chemin des pages du groupe : espace secrétariat ou espace du catéchiste. */
+const baseDe = (f: FormData) => (txt(f, "base") === "/catechese/groupe" ? "/catechese/groupe" : "/admin/catechese");
+/** Vérifie que la personne connectée peut gérer ce groupe (équipe paroissiale ou catéchiste du groupe). */
+async function exigerGroupe(groupeId: string) {
+  const u = await exigerConnexion("/catechese");
+  if (!(await peutGererGroupe(u, groupeId))) redirect("/catechese");
+  return u;
 }
 const SACR: TypeSacrement[] = ["BAPTEME", "PREMIERE_COMMUNION", "CONFIRMATION", "MARIAGE"];
 const STATUTS: StatutCatechumene[] = ["INSCRIT", "ADMIS", "SACREMENT_RECU", "ABANDON"];
@@ -54,10 +64,11 @@ async function creerInscription(form: FormData, utilisateurId: string | null) {
 }
 
 export async function inscrireAuSecretariat(form: FormData) {
-  await exigerRole(ROLES_GESTION);
+  await exigerGroupe(txt(form, "groupeId"));
+  const base = baseDe(form);
   const i = await creerInscription(form, null);
-  if (!i) fin(`/admin/catechese/${txt(form, "groupeId")}`, "Indiquez le nom et les prénoms.", true);
-  fin(`/admin/catechese/${i.groupeId}`, `${i.prenoms} ${i.nom} est inscrit(e).`);
+  if (!i) fin(`${base}/${txt(form, "groupeId")}`, "Indiquez le nom et les prénoms.", true);
+  fin(`${base}/${i.groupeId}`, `${i.prenoms} ${i.nom} est inscrit(e).`);
 }
 
 export async function inscrireEnfant(form: FormData) {
@@ -68,25 +79,28 @@ export async function inscrireEnfant(form: FormData) {
 }
 
 export async function changerStatutCatechumene(form: FormData) {
-  await exigerRole(ROLES_GESTION);
+  const avant = await db.inscriptionCatechese.findUnique({ where: { id: txt(form, "id") } });
+  if (!avant) redirect("/catechese");
+  await exigerGroupe(avant.groupeId);
   const statut = txt(form, "statut") as StatutCatechumene;
-  if (!STATUTS.includes(statut)) redirect("/admin/catechese");
-  const i = await db.inscriptionCatechese.update({ where: { id: txt(form, "id") }, data: { statut } });
-  fin(`/admin/catechese/${i.groupeId}`, "Statut mis à jour.");
+  if (!STATUTS.includes(statut)) redirect("/catechese");
+  const i = await db.inscriptionCatechese.update({ where: { id: avant.id }, data: { statut } });
+  fin(`${baseDe(form)}/${i.groupeId}`, "Statut mis à jour.");
 }
 
 export async function creerSeance(form: FormData) {
-  await exigerRole(ROLES_GESTION);
   const groupeId = txt(form, "groupeId");
+  await exigerGroupe(groupeId);
+  const base = baseDe(form);
   const date = jour(txt(form, "date"));
-  if (!date) fin(`/admin/catechese/${groupeId}`, "Indiquez la date de la séance.", true);
+  if (!date) fin(`${base}/${groupeId}`, "Indiquez la date de la séance.", true);
   const s = await db.seanceCatechese.create({ data: { groupeId, date, theme: txt(form, "theme") || null } });
-  redirect(`/admin/catechese/${groupeId}/seance/${s.id}`);
+  redirect(`${base}/${groupeId}/seance/${s.id}`);
 }
 
 export async function enregistrerPresences(form: FormData) {
-  await exigerRole(ROLES_GESTION);
   const seance = await db.seanceCatechese.findUniqueOrThrow({ where: { id: txt(form, "seanceId") }, include: { groupe: { include: { inscriptions: true } } } });
+  await exigerGroupe(seance.groupeId);
   const presents = new Set(form.getAll("presents").map(String));
   await db.$transaction(
     seance.groupe.inscriptions
@@ -99,5 +113,5 @@ export async function enregistrerPresences(form: FormData) {
         }),
       ),
   );
-  fin(`/admin/catechese/${seance.groupeId}`, `Présences enregistrées : ${presents.size} présent(s).`);
+  fin(`${baseDe(form)}/${seance.groupeId}`, `Présences enregistrées : ${presents.size} présent(s).`);
 }

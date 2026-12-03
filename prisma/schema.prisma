@@ -13,6 +13,7 @@ enum Role {
   PRETRE
   RESPONSABLE_CEB
   RESPONSABLE_MOUVEMENT
+  CATECHISTE
   PAROISSIEN
 }
 
@@ -71,6 +72,7 @@ model Utilisateur {
   operationsSaisies  OperationCaisse[] @relation("OperationsSaisies")
   reservations       Reservation[]   @relation("Reservations")
   abonnementsPush    AbonnementPush[] @relation("AbonnementsPush")
+  groupesCatechese   GroupeCatechese[] @relation("CatechistesGroupe")
   creeLe             DateTime        @default(now())
 }
 
@@ -379,6 +381,7 @@ model GroupeCatechese {
   niveau          String // Éveil, 1re année, préparation à la première communion…
   sacrementVise   TypeSacrement?
   catechistes     String?
+  comptesCatechistes Utilisateur[]       @relation("CatechistesGroupe")
   horaire         String? // ex. Samedi 15h00
   lieu            String?
   anneePastorale  String // ex. 2026-2027

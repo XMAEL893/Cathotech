@@ -41,6 +41,7 @@ export const LIBELLE_ROLE: Record<Role, string> = {
   PRETRE: "Prêtre",
   RESPONSABLE_CEB: "Responsable de CEB",
   RESPONSABLE_MOUVEMENT: "Responsable de mouvement",
+  CATECHISTE: "Catéchiste",
   PAROISSIEN: "Paroissien",
 };
 
