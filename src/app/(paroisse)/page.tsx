@@ -121,6 +121,12 @@ export default async function Accueil() {
         </section>
 
         <section className="carte">
+          <h2>Salles et matériel</h2>
+          <p className="muted">Réservez une salle paroissiale, des chaises, des bâches ou la sonorisation pour vos réunions et vos fêtes.</p>
+          <Link href="/reservations" className="btn btn-second" style={{ alignSelf: "flex-start" }}>Réserver</Link>
+        </section>
+
+        <section className="carte">
           <h2>Catéchèse</h2>
           <p className="muted">Inscrivez vos enfants au catéchisme et suivez leur présence et leur préparation aux sacrements.</p>
           <Link href="/catechese" className="btn btn-second">Inscriptions au catéchisme</Link>

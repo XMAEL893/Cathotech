@@ -67,6 +67,7 @@ model Utilisateur {
   contributions      Contribution[]  @relation("ContributionsUtilisateur")
   rendezVous         CreneauRendezVous[] @relation("RendezVous")
   operationsSaisies  OperationCaisse[] @relation("OperationsSaisies")
+  reservations       Reservation[]   @relation("Reservations")
   creeLe             DateTime        @default(now())
 }
 
@@ -487,4 +488,44 @@ model OperationCaisse {
   creeLe     DateTime       @default(now())
 
   @@index([date])
+}
+
+// ---------- Réservation des salles et du matériel ----------
+model Ressource {
+  id           String        @id @default(cuid())
+  nom          String        @unique
+  salle        Boolean       @default(true) // false = matériel (chaises, sono, bâches…)
+  description  String?
+  quantite     Int           @default(1) // nombre d'unités disponibles (1 pour une salle)
+  tarif        Int           @default(0) // participation demandée, 0 = gratuit
+  actif        Boolean       @default(true)
+  reservations Reservation[]
+}
+
+enum StatutReservation {
+  EN_ATTENTE
+  CONFIRMEE
+  REFUSEE
+  ANNULEE
+}
+
+model Reservation {
+  id            String            @id @default(cuid())
+  ressourceId   String
+  ressource     Ressource         @relation(fields: [ressourceId], references: [id], onDelete: Cascade)
+  debut         DateTime
+  fin           DateTime
+  quantite      Int               @default(1)
+  objet         String
+  demandeur     String
+  telephone     String?
+  utilisateurId String?
+  utilisateur   Utilisateur?      @relation("Reservations", fields: [utilisateurId], references: [id], onDelete: SetNull)
+  statut        StatutReservation @default(EN_ATTENTE)
+  note          String? // réponse du secrétariat
+  montant       Int               @default(0)
+  encaisse      Boolean           @default(false)
+  creeLe        DateTime          @default(now())
+
+  @@index([ressourceId, debut])
 }

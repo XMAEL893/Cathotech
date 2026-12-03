@@ -25,6 +25,7 @@ export default async function LayoutParoisse({ children }: { children: React.Rea
             <Link href="/offrandes">Dîme et denier</Link>
             <Link href="/priere">Prière</Link>
             <Link href="/rendez-vous">Rendez-vous</Link>
+            <Link href="/reservations">Salles</Link>
             <Link href="/catechese">Catéchèse</Link>
             <Link href="/mouvements">Mouvements</Link>
             <Link href="/plannings">Plannings</Link>
