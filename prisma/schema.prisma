@@ -46,6 +46,9 @@ model Parametres {
   repasDetail    String @default("Midi et soir")
   joursNettoyage Int[]  @default([6])
   montantDenier  Int    @default(0) // montant indicatif du denier du culte annuel, 0 = libre
+  nomDiocese     String @default("[Nom du diocèse]")
+  soldeInitial   Int    @default(0) // argent en caisse au démarrage de la comptabilité dans le logiciel
+  debutCompta    DateTime? // date à partir de laquelle la comptabilité est tenue dans le logiciel
 }
 
 model Utilisateur {
@@ -63,6 +66,7 @@ model Utilisateur {
   demandesSaisies    DemandeMesse[]  @relation("DemandesSaisies")
   contributions      Contribution[]  @relation("ContributionsUtilisateur")
   rendezVous         CreneauRendezVous[] @relation("RendezVous")
+  operationsSaisies  OperationCaisse[] @relation("OperationsSaisies")
   creeLe             DateTime        @default(now())
 }
 
@@ -445,4 +449,42 @@ model CreneauRendezVous {
   creeLe       DateTime     @default(now())
 
   @@index([debut])
+}
+
+// ---------- Comptabilité paroissiale ----------
+enum SensOperation {
+  RECETTE
+  DEPENSE
+}
+
+// Rubriques (postes) de recettes et de dépenses, réglables par le secrétariat.
+// Les rubriques avec un code sont alimentées automatiquement par l'application
+// (offrandes de messe, dîme, denier du culte, dons).
+model RubriqueCompta {
+  id          String            @id @default(cuid())
+  nom         String
+  sens        SensOperation
+  code        String?           @unique
+  partDiocese Int               @default(0) // pourcentage à reverser au diocèse
+  ordre       Int               @default(100)
+  actif       Boolean           @default(true)
+  operations  OperationCaisse[]
+
+  @@unique([nom, sens])
+}
+
+model OperationCaisse {
+  id         String         @id @default(cuid())
+  date       DateTime
+  rubriqueId String
+  rubrique   RubriqueCompta @relation(fields: [rubriqueId], references: [id])
+  libelle    String
+  montant    Int
+  mode       String         @default("Espèces")
+  piece      String? // n° de facture, de bon ou de reçu
+  saisiParId String?
+  saisiPar   Utilisateur?   @relation("OperationsSaisies", fields: [saisiParId], references: [id], onDelete: SetNull)
+  creeLe     DateTime       @default(now())
+
+  @@index([date])
 }

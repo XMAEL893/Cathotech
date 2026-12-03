@@ -32,6 +32,7 @@ export default async function Parametres({ searchParams }: { searchParams: Promi
             <h2>La paroisse</h2>
             <form action={enregistrerParoisse} className="formulaire">
               <label className="champ">Nom de la paroisse<input name="nomParoisse" defaultValue={p.nomParoisse} /></label>
+              <label className="champ">Diocèse (pour les rapports)<input name="nomDiocese" defaultValue={p.nomDiocese} /></label>
               <label className="champ">Horaires des messes<textarea name="horaires" rows={4} defaultValue={p.horaires} /></label>
               <fieldset>
                 <legend>Jours du nettoyage de l&apos;église</legend>
