@@ -55,8 +55,50 @@ export async function enregistrerActe(form: FormData) {
     conjointPrenoms: txt(form, "conjointPrenoms"),
     temoins: txt(form, "temoins"),
     dateDeces: date(form, "dateDeces"),
+    baptemeDate: date(form, "baptemeDate"),
+    baptemeLieu: txt(form, "baptemeLieu"),
+    baptemeMinistre: txt(form, "baptemeMinistre"),
+    conjointBaptemeDate: date(form, "conjointBaptemeDate"),
+    conjointBaptemeLieu: txt(form, "conjointBaptemeLieu"),
+    conjointBaptemeMinistre: txt(form, "conjointBaptemeMinistre"),
+    conjointPere: txt(form, "conjointPere"),
+    conjointMere: txt(form, "conjointMere"),
     notes: txt(form, "notes"),
   };
+
+  // Relier au baptême du registre : par numéro, sinon par nom, prénoms (et date de naissance si connue)
+  let bapteme: Awaited<ReturnType<typeof db.acteSacrement.findFirst>> = null;
+  if (type !== "BAPTEME" && type !== "FUNERAILLES") {
+    const numeroBapteme = txt(form, "numeroBapteme");
+    if (numeroBapteme) {
+      bapteme = await db.acteSacrement.findFirst({ where: { numero: { equals: numeroBapteme, mode: "insensitive" }, type: "BAPTEME" } });
+      if (!bapteme) retourErreur(`Aucun acte de baptême n° ${numeroBapteme} dans le registre. Vérifiez le numéro ou laissez-le vide et remplissez la date, la paroisse et le ministre.`);
+    } else if (!data.baptemeDate) {
+      const candidats = await db.acteSacrement.findMany({
+        where: {
+          type: "BAPTEME",
+          nom: { equals: data.nom, mode: "insensitive" },
+          prenoms: { equals: data.prenoms, mode: "insensitive" },
+          ...(data.dateNaissance ? { OR: [{ dateNaissance: data.dateNaissance }, { dateNaissance: null }] } : {}),
+        },
+        take: 2,
+      });
+      if (candidats.length === 1) bapteme = candidats[0];
+    }
+  }
+  const lien = bapteme
+    ? {
+        acteBaptemeId: bapteme.id,
+        baptemeDate: bapteme.dateCelebration,
+        baptemeLieu: bapteme.lieu,
+        baptemeMinistre: bapteme.celebrant,
+        dateNaissance: data.dateNaissance ?? bapteme.dateNaissance,
+        lieuNaissance: data.lieuNaissance ?? bapteme.lieuNaissance,
+        pere: data.pere ?? bapteme.pere,
+        mere: data.mere ?? bapteme.mere,
+      }
+    : {};
+  Object.assign(data, lien);
 
   let acteId = id;
   if (id) {
@@ -72,6 +114,14 @@ export async function enregistrerActe(form: FormData) {
       } catch (e) {
         if (essai === 2) throw e;
       }
+    }
+  }
+  // Mention en marge de l'acte de baptême (une seule fois par acte)
+  if (bapteme && acteId) {
+    const nouveau = await db.acteSacrement.findUniqueOrThrow({ where: { id: acteId } });
+    const mention = `${s.libelle} le ${nouveau.dateCelebration.toISOString().slice(0, 10).split("-").reverse().join("/")}${nouveau.lieu ? ` à ${nouveau.lieu}` : ""} (acte ${nouveau.numero})`;
+    if (!(bapteme.notes ?? "").includes(nouveau.numero)) {
+      await db.acteSacrement.update({ where: { id: bapteme.id }, data: { notes: [bapteme.notes, mention].filter(Boolean).join("\n") } });
     }
   }
   revalidatePath("/admin/sacrements");

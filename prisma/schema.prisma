@@ -203,6 +203,20 @@ model ActeSacrement {
   conjointNom     String?
   conjointPrenoms String?
   temoins         String?
+  // Baptême de la personne (communion, confirmation, mariage) : soit relié à un acte
+  // du registre, soit saisi à la main quand le baptême est antérieur au logiciel
+  acteBaptemeId   String?
+  acteBapteme     ActeSacrement?  @relation("BaptemeReference", fields: [acteBaptemeId], references: [id], onDelete: SetNull)
+  actesSuivants   ActeSacrement[] @relation("BaptemeReference")
+  baptemeDate     DateTime?     @db.Date
+  baptemeLieu     String? // paroisse et ville du baptême
+  baptemeMinistre String? // prêtre ou diacre qui a baptisé
+  // Mariage : baptême de l'épouse
+  conjointBaptemeDate     DateTime? @db.Date
+  conjointBaptemeLieu     String?
+  conjointBaptemeMinistre String?
+  conjointPere    String?
+  conjointMere    String?
   // Funérailles
   dateDeces       DateTime?     @db.Date
   notes           String? // mentions marginales, remarques

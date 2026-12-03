@@ -12,18 +12,31 @@ import { Croix } from "@/components/Icones";
 export default async function Acte({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; erreur?: string; modifier?: string }> }) {
   const { id } = await params;
   const sp = await searchParams;
-  const [a, p, u] = await Promise.all([db.acteSacrement.findUnique({ where: { id } }), getParametres(), utilisateurCourant()]);
+  const [a, p, u] = await Promise.all([
+    db.acteSacrement.findUnique({ where: { id }, include: { acteBapteme: true } }),
+    getParametres(),
+    utilisateurCourant(),
+  ]);
   if (!a) notFound();
   const s = sacrementParType(a.type);
   const gestion = aUnRole(u, ROLES_GESTION);
   const mariage = a.type === "MARIAGE";
 
+  const bapteme = (date?: Date | null, lieu?: string | null, ministre?: string | null) =>
+    [date ? `le ${dateNumerique(date)}` : "", lieu ? `à ${lieu}` : "", ministre ? `par ${ministre}` : ""].filter(Boolean).join(" ");
+  const baptemePersonne =
+    a.type === "BAPTEME" || a.type === "FUNERAILLES"
+      ? null
+      : [bapteme(a.baptemeDate, a.baptemeLieu, a.baptemeMinistre), a.acteBapteme ? `(acte ${a.acteBapteme.numero})` : ""].filter(Boolean).join(" ");
   const lignes: [string, string | null | undefined][] = mariage
     ? [
         ["Époux", `${a.nom} ${a.prenoms}`],
         ["Né le", [dateNumerique(a.dateNaissance), a.lieuNaissance].filter(Boolean).join(" à ")],
         ["Fils de", [a.pere, a.mere].filter(Boolean).join(" et ")],
+        ["Baptisé", baptemePersonne],
         ["Épouse", `${a.conjointNom ?? ""} ${a.conjointPrenoms ?? ""}`],
+        ["Fille de", [a.conjointPere, a.conjointMere].filter(Boolean).join(" et ")],
+        ["Baptisée", bapteme(a.conjointBaptemeDate, a.conjointBaptemeLieu, a.conjointBaptemeMinistre)],
         ["Témoins", a.temoins],
       ]
     : [
@@ -35,6 +48,7 @@ export default async function Acte({ params, searchParams }: { params: Promise<{
         ["Mère", a.mere],
         ["Parrain", a.parrain],
         ["Marraine", a.marraine],
+        ["Baptisé(e)", baptemePersonne],
       ];
 
   return (
