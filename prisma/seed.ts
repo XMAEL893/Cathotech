@@ -19,7 +19,11 @@ async function main() {
   for (const t of types) await db.typeOffrande.upsert({ where: { nom: t.nom }, update: {}, create: t });
 
   const telAdmin = process.env.ADMIN_TELEPHONE ?? "0700000000";
-  const mdpAdmin = process.env.ADMIN_MOT_DE_PASSE ?? "cathotech2026";
+  const enLigne = !!process.env.VERCEL || process.env.NODE_ENV === "production";
+  const mdpAdmin = process.env.ADMIN_MOT_DE_PASSE || (enLigne ? "" : "cathotech2026");
+  if (!mdpAdmin) {
+    throw new Error("Définissez ADMIN_MOT_DE_PASSE (8 caractères minimum) avant la mise en ligne.");
+  }
   await db.utilisateur.upsert({
     where: { telephone: telAdmin },
     update: {},
