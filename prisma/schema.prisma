@@ -95,6 +95,7 @@ model Paroissien {
   sexe          String?
   familleId     String?
   famille       Famille?  @relation(fields: [familleId], references: [id], onDelete: SetNull)
+  actes         ActeSacrement[]
   notes         String?
   creeLe        DateTime  @default(now())
 }
@@ -168,4 +169,46 @@ model Annonce {
   contenu  String
   publieLe DateTime @default(now())
   expireLe DateTime?
+}
+
+enum TypeSacrement {
+  BAPTEME
+  PREMIERE_COMMUNION
+  CONFIRMATION
+  MARIAGE
+  FUNERAILLES
+}
+
+// Un acte inscrit dans un registre paroissial (baptême, mariage, etc.)
+model ActeSacrement {
+  id              String        @id @default(cuid())
+  type            TypeSacrement
+  numero          String        @unique // ex. B-2026-0001
+  dateCelebration DateTime      @db.Date
+  lieu            String? // église ou chapelle
+  celebrant       String?
+  // Personne concernée (pour un mariage : l'époux)
+  nom             String
+  prenoms         String
+  sexe            String?
+  dateNaissance   DateTime?     @db.Date
+  lieuNaissance   String?
+  pere            String?
+  mere            String?
+  parrain         String?
+  marraine        String?
+  // Mariage : l'épouse et les témoins
+  conjointNom     String?
+  conjointPrenoms String?
+  temoins         String?
+  // Funérailles
+  dateDeces       DateTime?     @db.Date
+  notes           String? // mentions marginales, remarques
+  paroissienId    String?
+  paroissien      Paroissien?   @relation(fields: [paroissienId], references: [id], onDelete: SetNull)
+  saisiParId      String?
+  creeLe          DateTime      @default(now())
+
+  @@index([type, dateCelebration])
+  @@index([nom])
 }

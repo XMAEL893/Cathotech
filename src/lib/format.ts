@@ -1,4 +1,4 @@
-import type { ModePaiement, StatutDemande, TypeTour, Role } from "@prisma/client";
+import type { ModePaiement, StatutDemande, TypeTour, Role, TypeSacrement } from "@prisma/client";
 
 export const fcfa = (n: number) => `${new Intl.NumberFormat("fr-FR").format(n).replace(/ | /g, " ")} F CFA`;
 
@@ -54,3 +54,17 @@ export function classeStatut(s: StatutDemande) {
 export function jourUtc(d = new Date()) {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
 }
+
+
+export const SACREMENTS: { type: TypeSacrement; libelle: string; registre: string; prefixe: string; slug: string }[] = [
+  { type: "BAPTEME", libelle: "Baptême", registre: "Baptêmes", prefixe: "B", slug: "baptemes" },
+  { type: "PREMIERE_COMMUNION", libelle: "Première communion", registre: "Premières communions", prefixe: "PC", slug: "premieres-communions" },
+  { type: "CONFIRMATION", libelle: "Confirmation", registre: "Confirmations", prefixe: "C", slug: "confirmations" },
+  { type: "MARIAGE", libelle: "Mariage", registre: "Mariages", prefixe: "M", slug: "mariages" },
+  { type: "FUNERAILLES", libelle: "Funérailles", registre: "Funérailles", prefixe: "F", slug: "funerailles" },
+];
+
+export const sacrementParSlug = (slug?: string) => SACREMENTS.find((s) => s.slug === slug) ?? SACREMENTS[0];
+export const sacrementParType = (t: TypeSacrement) => SACREMENTS.find((s) => s.type === t)!;
+
+export const dateNumerique = (d?: Date | null) => (d ? d.toISOString().slice(0, 10).split("-").reverse().join("/") : "");

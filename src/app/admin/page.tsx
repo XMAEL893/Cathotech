@@ -6,7 +6,7 @@ export default async function TableauDeBord() {
   const aujourdhui = jourUtc();
   const debutMois = new Date(Date.UTC(aujourdhui.getUTCFullYear(), aujourdhui.getUTCMonth(), 1));
   const dans7 = new Date(aujourdhui.getTime() + 7 * 86400000);
-  const [aValider, offrandes, inscrits, cebs, recentes, tours, intentionsDuJour] = await Promise.all([
+  const [aValider, offrandes, inscrits, cebs, recentes, tours, intentionsDuJour, nbActes] = await Promise.all([
     db.demandeMesse.count({ where: { statut: "PAYEE" } }),
     db.demandeMesse.aggregate({ _sum: { montant: true }, where: { payeeLe: { gte: debutMois }, statut: { not: "ANNULEE" } } }),
     db.utilisateur.count(),
@@ -14,6 +14,7 @@ export default async function TableauDeBord() {
     db.demandeMesse.findMany({ where: { statut: { not: "EN_ATTENTE_PAIEMENT" } }, orderBy: { creeLe: "desc" }, take: 5 }),
     db.tourPlanning.findMany({ where: { date: { gte: aujourdhui, lt: dans7 } }, include: { ceb: true }, orderBy: { date: "asc" } }),
     db.demandeMesse.count({ where: { dateSouhaitee: aujourdhui, statut: { in: ["VALIDEE", "PAYEE"] } } }),
+    db.acteSacrement.count(),
   ]);
   const mois = new Intl.DateTimeFormat("fr-FR", { month: "long" }).format(aujourdhui);
 
@@ -28,6 +29,9 @@ export default async function TableauDeBord() {
           <span className="muted petit">Intentions du jour</span><span className="valeur">{intentionsDuJour}</span>
         </Link>
         <div className="carte tuile"><span className="muted petit">Offrandes reçues en {mois}</span><span className="valeur">{fcfa(offrandes._sum.montant ?? 0)}</span></div>
+        <Link href="/admin/sacrements" className="carte tuile" style={{ textDecoration: "none", color: "inherit" }}>
+          <span className="muted petit">Actes dans les registres</span><span className="valeur">{nbActes}</span>
+        </Link>
         <div className="carte tuile"><span className="muted petit">Comptes inscrits</span><span className="valeur">{inscrits}</span></div>
         <div className="carte tuile"><span className="muted petit">CEB actives</span><span className="valeur">{cebs}</span></div>
       </div>

@@ -119,3 +119,11 @@ td { padding: 10px 14px; border-top: 1px solid var(--ligne); vertical-align: mid
 .admin-menu a[aria-current="page"] { background: #fff; color: var(--bleu); font-weight: 600; }
 .admin-contenu { flex: 999 1 560px; min-width: 0; padding: 28px; display: flex; flex-direction: column; gap: 20px; }
 @media (max-width: 800px) { .admin-menu { flex-direction: row; flex-wrap: wrap; } .admin-menu .marque { width: 100%; } .admin-contenu { padding: 18px; } }
+
+/* Impression des extraits */
+@media print {
+  .admin-menu, .sans-impression, .barre-mobile, .entete { display: none !important; }
+  body { background: #fff; }
+  .admin-contenu { padding: 0; }
+  .extrait { border: 0; max-width: none !important; }
+}
