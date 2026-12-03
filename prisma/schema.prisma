@@ -367,6 +367,11 @@ model VisiteMalade {
   @@index([date])
 }
 
+enum DecisionFinAnnee {
+  PASSE // passe en classe supérieure
+  REDOUBLE
+}
+
 enum StatutCatechumene {
   INSCRIT
   ADMIS // admis à recevoir le sacrement
@@ -406,6 +411,8 @@ model InscriptionCatechese {
   utilisateurId String? // compte du parent qui a inscrit
   notes         String?
   presences     PresenceCatechese[]
+  decision      DecisionFinAnnee? // décision de fin d'année
+  suiteCreee    Boolean            @default(false) // déjà réinscrit pour l'année suivante
   creeLe        DateTime           @default(now())
 }
 

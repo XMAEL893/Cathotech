@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { changerStatutCatechumene, creerSeance, enregistrerGroupe, inscrireAuSecretariat } from "@/app/actions/catechese";
-import { LIBELLE_STATUT_CATE, NIVEAUX } from "@/lib/catechese";
+import { changerStatutCatechumene, creerSeance, enregistrerDecisions, enregistrerGroupe, inscrireAuSecretariat } from "@/app/actions/catechese";
+import { APPEL_ACTIF, LIBELLE_STATUT_CATE, NIVEAUX, niveauSuivant } from "@/lib/catechese";
 import { dateCourte, dateIso, dateNumerique, jourUtc, sacrementParType } from "@/lib/format";
 import { Message } from "@/components/Message";
 
@@ -23,6 +23,40 @@ export async function VueGroupe({ id, sp, base, equipe }: { id: string; sp: { ok
   const nbSeances = g.seances.filter((s) => s.presences.length > 0).length;
   const sacrement = g.sacrementVise ? sacrementParType(g.sacrementVise) : null;
 
+  const suivant = niveauSuivant(g.niveau);
+  const actifs = g.inscriptions.filter((i) => i.statut !== "ABANDON");
+  const FinAnnee = () => (
+    <section className="carte">
+      <h2>Fin d&apos;année : passage</h2>
+      <p className="muted petit">
+        Indiquez pour chaque enfant s&apos;il passe {suivant ? `en ${suivant}` : "(fin du parcours)"} ou s&apos;il redouble la {g.niveau}. Le secrétariat
+        réinscrira ensuite tout le monde pour l&apos;année suivante en un clic.
+      </p>
+      {actifs.length === 0 && <p className="muted">Aucun inscrit.</p>}
+      {actifs.length > 0 && (
+        <form action={enregistrerDecisions} className="formulaire">
+          <input type="hidden" name="groupeId" value={g.id} />
+          <input type="hidden" name="base" value={base} />
+          {actifs.map((i) => (
+            <div className="ligne" key={i.id}>
+              <span>{i.nom} {i.prenoms}</span>
+              {i.suiteCreee ? (
+                <span className="pill pill-ok">{i.decision === "REDOUBLE" ? "Redouble · réinscrit" : suivant ? `Passe en ${suivant} · réinscrit` : "Parcours terminé"}</span>
+              ) : (
+                <select name={`decision_${i.id}`} defaultValue={i.decision ?? ""} aria-label={`Décision pour ${i.prenoms}`} style={{ minHeight: 40 }}>
+                  <option value="">Pas encore décidé</option>
+                  <option value="PASSE">{suivant ? `Passe en ${suivant}` : "Termine le parcours"}</option>
+                  <option value="REDOUBLE">Redouble</option>
+                </select>
+              )}
+            </div>
+          ))}
+          <button className="btn" type="submit" style={{ alignSelf: "flex-start" }}>Enregistrer les décisions</button>
+        </form>
+      )}
+    </section>
+  );
+
   return (
     <>
       {equipe ? <Link href={`/admin/catechese?annee=${g.anneePastorale}`}>← Catéchèse {g.anneePastorale}</Link> : <Link href="/catechese">← Catéchèse</Link>}
@@ -32,9 +66,9 @@ export async function VueGroupe({ id, sp, base, equipe }: { id: string; sp: { ok
 
       <div className="tableau-boite">
         <table style={{ minWidth: 760 }}>
-          <thead><tr><th>Nom et prénoms</th><th>Naissance</th><th>Parent · téléphone</th><th>Baptisé(e)</th><th>Présence</th><th>Statut</th></tr></thead>
+          <thead><tr><th>Nom et prénoms</th><th>Naissance</th><th>Parent · téléphone</th><th>Baptisé(e)</th>{APPEL_ACTIF && <th>Présence</th>}<th>Statut</th></tr></thead>
           <tbody>
-            {g.inscriptions.length === 0 && <tr><td colSpan={6} className="muted">Aucun inscrit.</td></tr>}
+            {g.inscriptions.length === 0 && <tr><td colSpan={APPEL_ACTIF ? 6 : 5} className="muted">Aucun inscrit.</td></tr>}
             {g.inscriptions.map((i) => {
               const presents = i.presences.filter((p) => p.present).length;
               const taux = nbSeances ? Math.round((presents / nbSeances) * 100) : null;
@@ -44,7 +78,7 @@ export async function VueGroupe({ id, sp, base, equipe }: { id: string; sp: { ok
                   <td>{dateNumerique(i.dateNaissance) || "—"}</td>
                   <td className="petit">{[i.parent, i.telephone].filter(Boolean).join(" · ") || "—"}</td>
                   <td>{i.baptise ? `Oui${i.baptemeLieu ? ` (${i.baptemeLieu})` : ""}` : <span className="pill pill-attente">Non</span>}</td>
-                  <td style={{ whiteSpace: "nowrap" }}>{taux === null ? "—" : <span className={taux >= 75 ? "pill pill-ok" : "pill pill-attente"}>{presents}/{nbSeances} · {taux} %</span>}</td>
+                  {APPEL_ACTIF && <td style={{ whiteSpace: "nowrap" }}>{taux === null ? "—" : <span className={taux >= 75 ? "pill pill-ok" : "pill pill-attente"}>{presents}/{nbSeances} · {taux} %</span>}</td>}
                   <td>
                     <form action={changerStatutCatechumene} className="rangee" style={{ gap: 6, flexWrap: "nowrap" }}>
                       <input type="hidden" name="id" value={i.id} />
@@ -68,6 +102,8 @@ export async function VueGroupe({ id, sp, base, equipe }: { id: string; sp: { ok
       </div>
 
       <div className="grille">
+        <FinAnnee />
+        {APPEL_ACTIF && (
         <section className="carte">
           <h2>Séances et présences</h2>
           <form action={creerSeance} className="form-ligne">
@@ -86,6 +122,7 @@ export async function VueGroupe({ id, sp, base, equipe }: { id: string; sp: { ok
             </div>
           ))}
         </section>
+        )}
 
         <section className="carte">
           <h2>Inscrire quelqu&apos;un</h2>

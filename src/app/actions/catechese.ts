@@ -2,11 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import type { StatutCatechumene, TypeSacrement } from "@prisma/client";
+import type { DecisionFinAnnee, StatutCatechumene, TypeSacrement } from "@prisma/client";
 import { db } from "@/lib/db";
 import { exigerConnexion, exigerRole, ROLES_GESTION } from "@/lib/auth";
 import { peutGererGroupe } from "@/lib/droits";
-import { anneePastorale } from "@/lib/catechese";
+import { anneePastorale, anneeSuivante, niveauSuivant } from "@/lib/catechese";
 
 const txt = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const jour = (v: string) => (v ? new Date(`${v}T00:00:00Z`) : null);
@@ -114,4 +114,73 @@ export async function enregistrerPresences(form: FormData) {
       ),
   );
   fin(`${baseDe(form)}/${seance.groupeId}`, `Présences enregistrées : ${presents.size} présent(s).`);
+}
+
+/** Décisions de fin d'année d'un groupe : passe en classe supérieure, redouble, ou pas encore décidé. */
+export async function enregistrerDecisions(form: FormData) {
+  const groupeId = txt(form, "groupeId");
+  await exigerGroupe(groupeId);
+  const base = baseDe(form);
+  const inscrits = await db.inscriptionCatechese.findMany({ where: { groupeId, suiteCreee: false, statut: { not: "ABANDON" } } });
+  const choix = (id: string): DecisionFinAnnee | null => {
+    const v = txt(form, `decision_${id}`);
+    return v === "PASSE" || v === "REDOUBLE" ? v : null;
+  };
+  await db.$transaction(inscrits.map((i) => db.inscriptionCatechese.update({ where: { id: i.id }, data: { decision: choix(i.id) } })));
+  const passent = inscrits.filter((i) => choix(i.id) === "PASSE").length;
+  const redoublent = inscrits.filter((i) => choix(i.id) === "REDOUBLE").length;
+  fin(`${base}/${groupeId}`, `Décisions enregistrées : ${passent} passe(nt), ${redoublent} redouble(nt), ${inscrits.length - passent - redoublent} sans décision.`);
+}
+
+/**
+ * Réinscrit pour l'année suivante tous les enfants dont la décision est prise :
+ * ceux qui passent vont dans l'année supérieure, ceux qui redoublent restent au même niveau.
+ * Les groupes de l'année suivante sont créés s'ils n'existent pas encore.
+ */
+export async function preparerAnneeSuivante(form: FormData) {
+  await exigerRole(ROLES_GESTION);
+  const annee = txt(form, "annee");
+  if (!/^\d{4}-\d{4}$/.test(annee)) fin("/admin/catechese", "Année invalide.", true);
+  const suivante = anneeSuivante(annee);
+  const inscrits = await db.inscriptionCatechese.findMany({
+    where: { groupe: { anneePastorale: annee }, decision: { not: null }, suiteCreee: false, statut: { not: "ABANDON" } },
+    include: { groupe: true },
+  });
+  if (!inscrits.length) fin(`/admin/catechese?annee=${annee}`, "Aucun enfant à réinscrire : indiquez d'abord dans chaque groupe qui passe et qui redouble.", true);
+  const groupes = new Map<string, string>(); // niveau → id du groupe de l'année suivante
+  const groupePour = async (niveau: string) => {
+    if (groupes.has(niveau)) return groupes.get(niveau)!;
+    const g =
+      (await db.groupeCatechese.findFirst({ where: { anneePastorale: suivante, niveau, actif: true }, orderBy: { nom: "asc" } })) ??
+      (await db.groupeCatechese.create({ data: { nom: niveau, niveau, anneePastorale: suivante } }));
+    groupes.set(niveau, g.id);
+    return g.id;
+  };
+  let passent = 0, redoublent = 0, terminent = 0;
+  for (const i of inscrits) {
+    const niveau = i.decision === "REDOUBLE" ? i.groupe.niveau : niveauSuivant(i.groupe.niveau);
+    if (niveau) {
+      await db.inscriptionCatechese.create({
+        data: {
+          groupeId: await groupePour(niveau),
+          nom: i.nom,
+          prenoms: i.prenoms,
+          dateNaissance: i.dateNaissance,
+          parent: i.parent,
+          telephone: i.telephone,
+          baptise: i.baptise,
+          baptemeLieu: i.baptemeLieu,
+          utilisateurId: i.utilisateurId,
+          notes: i.decision === "REDOUBLE" ? `Redouble la ${i.groupe.niveau} (${annee}).` : null,
+        },
+      });
+      if (i.decision === "REDOUBLE") redoublent++;
+      else passent++;
+    } else terminent++;
+    await db.inscriptionCatechese.update({ where: { id: i.id }, data: { suiteCreee: true } });
+  }
+  fin(
+    `/admin/catechese?annee=${suivante}`,
+    `Année ${suivante} préparée : ${passent} enfant(s) passent en classe supérieure, ${redoublent} redoublent${terminent ? `, ${terminent} terminent le parcours` : ""}.`,
+  );
 }

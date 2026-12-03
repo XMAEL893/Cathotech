@@ -6,15 +6,39 @@ export function anneePastorale(d = new Date()) {
   return d.getUTCMonth() >= 8 ? `${y}-${y + 1}` : `${y - 1}-${y}`;
 }
 
+/**
+ * Prise d'appel et suivi des présences : désactivés à la demande de la paroisse
+ * (les présences se font sur des cartes papier). Passer à true pour les réactiver.
+ */
+export const APPEL_ACTIF = false;
+
+/** Les 5 années du parcours de catéchèse, puis les autres groupes possibles. */
+export const ANNEES_CATE = ["1re année", "2e année", "3e année", "4e année", "5e année"];
 export const NIVEAUX = [
+  ...ANNEES_CATE,
   "Éveil à la foi",
-  "1re année de catéchèse",
-  "2e année de catéchèse",
-  "Préparation à la première communion",
-  "Préparation à la confirmation",
   "Catéchuménat des adultes (baptême)",
   "Préparation au mariage",
 ];
+
+/** Numéro d'année (1 à 5) d'un niveau, ou null pour les autres groupes. */
+export function numeroAnnee(niveau: string) {
+  const m = /^([1-5])\s*(re|e|ère|ème)?\s*année/i.exec(niveau.trim());
+  return m ? Number(m[1]) : null;
+}
+
+/** Niveau de l'année suivante pour un enfant qui passe ; null s'il termine le parcours. */
+export function niveauSuivant(niveau: string) {
+  if (/^éveil/i.test(niveau)) return ANNEES_CATE[0];
+  const n = numeroAnnee(niveau);
+  return n && n < 5 ? ANNEES_CATE[n] : null;
+}
+
+/** « 2026-2027 » → « 2027-2028 ». */
+export function anneeSuivante(annee: string) {
+  const y = Number(annee.slice(0, 4));
+  return `${y + 1}-${y + 2}`;
+}
 
 export const LIBELLE_STATUT_CATE: Record<StatutCatechumene, string> = {
   INSCRIT: "Inscrit",

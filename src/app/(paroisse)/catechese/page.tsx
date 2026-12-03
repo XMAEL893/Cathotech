@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 import { exigerConnexion } from "@/lib/auth";
 import { inscrireEnfant } from "@/app/actions/catechese";
-import { anneePastorale, LIBELLE_STATUT_CATE } from "@/lib/catechese";
+import { anneePastorale, APPEL_ACTIF, LIBELLE_STATUT_CATE } from "@/lib/catechese";
 
 export const metadata = { title: "Catéchèse" };
 export const dynamic = "force-dynamic";
@@ -34,7 +34,7 @@ export default async function CatecheseParent({ searchParams }: { searchParams: 
                 <div className="pile">
                   <strong>{i.prenoms} {i.nom}</strong>
                   <span className="muted petit">{i.groupe.nom} · {[i.groupe.horaire, i.groupe.lieu].filter(Boolean).join(" · ")}</span>
-                  {i.presences.length > 0 && <span className="petit">Présent(e) à {presents} séance(s) sur {i.presences.length}</span>}
+                  {APPEL_ACTIF && i.presences.length > 0 && <span className="petit">Présent(e) à {presents} séance(s) sur {i.presences.length}</span>}
                 </div>
                 <span className={i.statut === "SACREMENT_RECU" ? "pill pill-ok" : "pill pill-neutre"}>{LIBELLE_STATUT_CATE[i.statut]}</span>
               </div>
