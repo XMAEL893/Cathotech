@@ -62,6 +62,7 @@ model Utilisateur {
   demandes           DemandeMesse[]  @relation("DemandesUtilisateur")
   demandesSaisies    DemandeMesse[]  @relation("DemandesSaisies")
   contributions      Contribution[]  @relation("ContributionsUtilisateur")
+  rendezVous         CreneauRendezVous[] @relation("RendezVous")
   creeLe             DateTime        @default(now())
 }
 
@@ -416,4 +417,32 @@ model CotisationMouvement {
   periode   String // ex. Décembre 2026
   date      DateTime        @default(now())
   mode      ModePaiement    @default(ESPECES)
+}
+
+// Intentions de prière déposées par les paroissiens (gratuites, sans messe)
+model IntentionPriere {
+  id            String   @id @default(cuid())
+  texte         String
+  prenom        String // affiché sur le mur de prière
+  publique      Boolean  @default(false) // visible par la communauté après validation
+  validee       Boolean  @default(false) // validée par le secrétariat pour le mur de prière
+  prieeLe       DateTime? // portée dans la prière (messe, adoration…)
+  utilisateurId String?
+  creeLe        DateTime @default(now())
+}
+
+// Créneaux de rendez-vous avec un prêtre
+model CreneauRendezVous {
+  id           String       @id @default(cuid())
+  debut        DateTime
+  dureeMin     Int          @default(30)
+  pretre       String
+  lieu         String?
+  reserveParId String?
+  reservePar   Utilisateur? @relation("RendezVous", fields: [reserveParId], references: [id], onDelete: SetNull)
+  motif        String?
+  annule       Boolean      @default(false)
+  creeLe       DateTime     @default(now())
+
+  @@index([debut])
 }

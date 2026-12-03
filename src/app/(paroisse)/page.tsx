@@ -112,6 +112,15 @@ export default async function Accueil() {
         </section>
 
         <section className="carte">
+          <h2>Prière et rendez-vous</h2>
+          <p className="muted">Confiez une intention de prière ou prenez rendez-vous avec un prêtre (confession, conseil, préparation au mariage…).</p>
+          <div className="rangee">
+            <Link href="/priere" className="btn btn-second">Intention de prière</Link>
+            <Link href="/rendez-vous" className="btn btn-second">Rendez-vous</Link>
+          </div>
+        </section>
+
+        <section className="carte">
           <h2>Catéchèse</h2>
           <p className="muted">Inscrivez vos enfants au catéchisme et suivez leur présence et leur préparation aux sacrements.</p>
           <Link href="/catechese" className="btn btn-second">Inscriptions au catéchisme</Link>
