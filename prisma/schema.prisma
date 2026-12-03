@@ -326,3 +326,64 @@ model VisiteMalade {
 
   @@index([date])
 }
+
+enum StatutCatechumene {
+  INSCRIT
+  ADMIS // admis à recevoir le sacrement
+  SACREMENT_RECU
+  ABANDON
+}
+
+// Catéchèse : groupes, inscriptions, séances et présences
+model GroupeCatechese {
+  id              String                  @id @default(cuid())
+  nom             String
+  niveau          String // Éveil, 1re année, préparation à la première communion…
+  sacrementVise   TypeSacrement?
+  catechistes     String?
+  horaire         String? // ex. Samedi 15h00
+  lieu            String?
+  anneePastorale  String // ex. 2026-2027
+  actif           Boolean                 @default(true)
+  inscriptions    InscriptionCatechese[]
+  seances         SeanceCatechese[]
+  creeLe          DateTime                @default(now())
+}
+
+model InscriptionCatechese {
+  id            String             @id @default(cuid())
+  groupeId      String
+  groupe        GroupeCatechese    @relation(fields: [groupeId], references: [id], onDelete: Cascade)
+  nom           String
+  prenoms       String
+  dateNaissance DateTime?          @db.Date
+  parent        String? // nom du parent ou tuteur
+  telephone     String?
+  baptise       Boolean            @default(false)
+  baptemeLieu   String?
+  statut        StatutCatechumene  @default(INSCRIT)
+  utilisateurId String? // compte du parent qui a inscrit
+  notes         String?
+  presences     PresenceCatechese[]
+  creeLe        DateTime           @default(now())
+}
+
+model SeanceCatechese {
+  id        String              @id @default(cuid())
+  groupeId  String
+  groupe    GroupeCatechese     @relation(fields: [groupeId], references: [id], onDelete: Cascade)
+  date      DateTime            @db.Date
+  theme     String?
+  presences PresenceCatechese[]
+}
+
+model PresenceCatechese {
+  id            String               @id @default(cuid())
+  seanceId      String
+  seance        SeanceCatechese      @relation(fields: [seanceId], references: [id], onDelete: Cascade)
+  inscriptionId String
+  inscription   InscriptionCatechese @relation(fields: [inscriptionId], references: [id], onDelete: Cascade)
+  present       Boolean
+
+  @@unique([seanceId, inscriptionId])
+}

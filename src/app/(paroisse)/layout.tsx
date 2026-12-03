@@ -23,6 +23,7 @@ export default async function LayoutParoisse({ children }: { children: React.Rea
             <Link href="/messe">Demander une messe</Link>
             <Link href="/agenda">Agenda</Link>
             <Link href="/offrandes">Dîme et denier</Link>
+            <Link href="/catechese">Catéchèse</Link>
             <Link href="/plannings">Plannings</Link>
             {u && <Link href="/mes-demandes">Mes demandes</Link>}
             {aUnRole(u, ROLES_EQUIPE) && <Link href="/admin">Espace secrétariat</Link>}

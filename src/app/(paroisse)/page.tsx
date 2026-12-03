@@ -112,6 +112,12 @@ export default async function Accueil() {
         </section>
 
         <section className="carte">
+          <h2>Catéchèse</h2>
+          <p className="muted">Inscrivez vos enfants au catéchisme et suivez leur présence et leur préparation aux sacrements.</p>
+          <Link href="/catechese" className="btn btn-second">Inscriptions au catéchisme</Link>
+        </section>
+
+        <section className="carte">
           <h2>Un malade à visiter ?</h2>
           <p className="muted">Signalez une personne malade ou âgée qui souhaite la visite d&apos;un prêtre, la communion ou l&apos;onction.</p>
           <Link href="/signaler-malade" className="btn btn-second">Signaler un malade</Link>
