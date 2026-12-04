@@ -6,9 +6,9 @@ import { dateIso, fcfa, jourUtc } from "@/lib/format";
 export const metadata = { title: "Demander une messe" };
 export const dynamic = "force-dynamic";
 
-export default async function PageMesse({ searchParams }: { searchParams: Promise<{ erreur?: string }> }) {
+export default async function PageMesse({ searchParams }: { searchParams: Promise<{ erreur?: string; intention?: string }> }) {
   const u = await exigerConnexion("/messe");
-  const { erreur } = await searchParams;
+  const { erreur, intention } = await searchParams;
   const types = await db.typeOffrande.findMany({ where: { actif: true }, orderBy: [{ ordre: "asc" }, { montant: "asc" }] });
   const demain = new Date(jourUtc().getTime() + 86400000);
 
@@ -31,7 +31,7 @@ export default async function PageMesse({ searchParams }: { searchParams: Promis
             ))}
           </fieldset>
           <label className="champ">Intention
-            <textarea name="intention" rows={3} maxLength={500} placeholder="Ex. : pour le repos de l'âme de…" required />
+            <textarea name="intention" rows={3} maxLength={500} placeholder="Ex. : pour le repos de l'âme de…" defaultValue={intention?.slice(0, 500) ?? ""} required />
           </label>
           <div className="form-ligne">
             <label className="champ">Date souhaitée

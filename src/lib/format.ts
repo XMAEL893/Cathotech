@@ -105,3 +105,6 @@ export const CLASSE_STATUT_EXTRAIT: Record<import("@prisma/client").StatutExtrai
   INTROUVABLE: "pill pill-erreur",
   ANNULE: "pill pill-neutre",
 };
+
+/** « de Jean » mais « d'Antoine » (élision devant une voyelle ou un h). */
+export const de = (nom: string) => (/^[aeiouyhâàéèêîïôûAEIOUYHÂÀÉÈÊÎÏÔÛ]/.test(nom) ? `d'${nom}` : `de ${nom}`);
