@@ -2,6 +2,8 @@ import Link from "next/link";
 import { BoutonNotifications } from "@/components/BoutonNotifications";
 import { MesResponsabilites } from "@/components/MesResponsabilites";
 import { db, getParametres } from "@/lib/db";
+import { campagnesAvecTotaux } from "@/lib/campagnes";
+import { BarreCampagne } from "@/components/BarreCampagne";
 import { aUnRole, ROLES_EQUIPE, utilisateurCourant } from "@/lib/auth";
 import { classeStatut, dateCourte, dateLongue, heure, jourUtc, LIBELLE_STATUT, LIBELLE_TOUR } from "@/lib/format";
 import { COULEURS, jourLiturgique, LIBELLE_TEMPS, lienLectures } from "@/lib/liturgie";
@@ -33,6 +35,7 @@ export default async function Accueil() {
     }),
     db.evenement.findMany({ where: { debut: { gte: aujourdhui, lt: dans7 } }, orderBy: { debut: "asc" }, take: 5 }),
   ]);
+  const campagnes = await campagnesAvecTotaux({ active: true });
   const liturgie = jourLiturgique(aujourdhui);
   const mesDemandes = u
     ? await db.demandeMesse.findMany({
@@ -100,6 +103,15 @@ export default async function Accueil() {
       </nav>
 
       <MesResponsabilites u={u} />
+
+      {campagnes.slice(0, 2).map((c) => (
+        <section className="carte pile" key={c.id} style={{ marginBottom: 18 }}>
+          <div className="titre-section" style={{ marginTop: 0 }}><h2>{c.titre}</h2><Link href="/dons">Toutes les campagnes</Link></div>
+          {c.description && <p className="muted" style={{ margin: 0 }}>{c.description.length > 160 ? `${c.description.slice(0, 160)}…` : c.description}</p>}
+          <BarreCampagne recu={c.recu} objectif={c.objectif} pourcent={c.pourcent} dons={c.dons} />
+          <Link href={`/dons#${c.id}`} className="btn btn-or" style={{ alignSelf: "flex-start" }}>Je participe</Link>
+        </section>
+      ))}
 
       <div className="grille">
         {u && (

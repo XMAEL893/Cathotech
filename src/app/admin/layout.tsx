@@ -41,6 +41,7 @@ export default async function LayoutAdmin({ children }: { children: React.ReactN
         <NavLien href="/admin/reservations">Salles et matériel</NavLien>
         <span className="groupe-menu">Finances</span>
         <NavLien href="/admin/contributions">Dîme et denier du culte</NavLien>
+        <NavLien href="/admin/campagnes">Campagnes de dons</NavLien>
         <NavLien href="/admin/comptabilite">Comptabilité</NavLien>
         <span className="groupe-menu">Communication</span>
         <NavLien href="/admin/annonces">Annonces et notifications</NavLien>

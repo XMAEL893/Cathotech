@@ -314,6 +314,8 @@ model Contribution {
   saisieParId       String?
   inscriptionId     String? // denier du culte d'un catéchumène
   inscription       InscriptionCatechese? @relation(fields: [inscriptionId], references: [id], onDelete: SetNull)
+  campagneId        String? // don pour une campagne (construction, fête…)
+  campagne          Campagne?          @relation(fields: [campagneId], references: [id], onDelete: SetNull)
   payeeLe           DateTime?
   creeLe            DateTime           @default(now())
 
@@ -626,4 +628,16 @@ model DemandeExtrait {
   creeLe            DateTime      @default(now())
 
   @@index([statut])
+}
+
+// Campagne de dons : construction, fête paroissiale, achat…
+model Campagne {
+  id            String         @id @default(cuid())
+  titre         String
+  description   String?
+  objectif      Int            @default(0) // F CFA, 0 = pas d'objectif chiffré
+  finLe         DateTime?      @db.Date
+  active        Boolean        @default(true)
+  creeLe        DateTime       @default(now())
+  contributions Contribution[]
 }
