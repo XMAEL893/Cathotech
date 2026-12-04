@@ -65,7 +65,9 @@ p { margin: 0; }
 .entete nav .cta { background: var(--or); color: #fff; font-weight: 600; }
 .entete nav .cta:hover { background: var(--or-vif); }
 .menu-plus { position: relative; }
-.menu-plus .panneau { position: absolute; right: 0; top: calc(100% + 8px); background: #fff; border-radius: 14px; box-shadow: var(--ombre-forte); padding: 8px; min-width: 230px; display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--bord); }
+.menu-plus .panneau { position: absolute; right: 0; top: calc(100% + 8px); background: #fff; border-radius: 14px; box-shadow: var(--ombre-forte); padding: 12px; width: min(640px, 92vw); display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 10px; border: 1px solid var(--bord); }
+.panneau-rubrique { display: flex; flex-direction: column; gap: 2px; }
+.panneau-titre { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--or); padding: 8px 12px 4px; }
 .menu-plus .panneau a, .menu-plus .panneau button { color: var(--texte); border-radius: 10px; justify-content: flex-start; width: 100%; }
 .menu-plus .panneau a:hover, .menu-plus .panneau button:hover { background: var(--fond); color: var(--bleu); }
 
@@ -167,8 +169,10 @@ tbody tr:hover td { background: #fcfaf6; }
 .jour-liturgique .liens a { color: var(--or-vif); font-weight: 600; text-decoration: none; }
 .jour-liturgique .liens a:hover { text-decoration: underline; }
 
+.rubriques-services { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.rubrique-services { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--or); margin: 14px 2px 10px; font-family: inherit; }
 .services { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-@media (min-width: 760px) { .services { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (min-width: 760px) { .services { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 .service { background: #fff; border: 1px solid var(--bord); border-radius: 18px; padding: 14px 6px 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; text-decoration: none; color: var(--texte); font-size: 12.5px; font-weight: 600; line-height: 1.25; box-shadow: var(--ombre); transition: transform .15s ease, box-shadow .15s ease; }
 .service:hover { transform: translateY(-2px); box-shadow: var(--ombre-forte); color: var(--bleu); }
 .service .icone { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: var(--bleu-clair); color: var(--bleu); }
@@ -203,20 +207,29 @@ tbody tr:hover td { background: #fcfaf6; }
 .admin-menu > * { flex-shrink: 0; }
 .admin-menu .marque { display: flex; gap: 10px; align-items: center; padding: 4px 10px 18px; margin-bottom: 6px; border-bottom: 1px solid rgba(255, 255, 255, .12); }
 .admin-menu .marque svg { color: var(--or-vif); }
-.admin-menu .groupe-menu { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; color: rgba(255, 255, 255, .5); padding: 16px 12px 6px; }
 .admin-menu a, .admin-menu button { position: relative; min-height: 40px; padding: 0 12px; border-radius: 10px; display: flex; align-items: center; color: rgba(255, 255, 255, .88); text-decoration: none; font-weight: 500; font-size: 14.5px; background: transparent; border: 0; font-family: inherit; cursor: pointer; text-align: left; width: 100%; }
 .admin-menu a:hover, .admin-menu button:hover { background: rgba(255, 255, 255, .1); color: #fff; }
 .admin-menu a[aria-current="page"] { background: rgba(255, 255, 255, .14); color: #fff; font-weight: 600; }
 .admin-menu a[aria-current="page"]::before { content: ""; position: absolute; left: 0; top: 9px; bottom: 9px; width: 3px; border-radius: 3px; background: var(--or-vif); }
 .admin-contenu { flex: 1 1 auto; min-width: 0; padding: 32px 36px 48px; display: flex; flex-direction: column; gap: 20px; max-width: 1400px; }
+/* Menu du secrétariat rangé par rubriques */
+.menu-bascule { display: none !important; }
+.menu-rubriques { display: flex; flex-direction: column; gap: 2px; }
+.rubrique { display: flex; flex-direction: column; }
+.admin-menu .rubrique-titre { min-height: 36px; margin-top: 6px; justify-content: space-between; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: rgba(255, 255, 255, .55); }
+.admin-menu .rubrique-titre:hover { color: #fff; background: rgba(255, 255, 255, .06); }
+.admin-menu .rubrique-titre.courante { color: var(--or-vif); }
+.rubrique-titre .chevron { font-size: 12px; letter-spacing: 0; }
+.rubrique-liens { display: flex; flex-direction: column; gap: 2px; padding-left: 6px; }
+.rubrique-pied { margin-top: 14px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, .12); display: flex; flex-direction: column; gap: 2px; }
 @media (max-width: 900px) {
   .admin { flex-direction: column; }
-  .admin-menu { position: static; height: auto; flex: 0 0 auto; flex-direction: row; flex-wrap: wrap; gap: 4px; padding: 14px; }
-  .admin-menu .marque { width: 100%; }
-  .admin-menu .groupe-menu { display: none; }
-  .admin-menu a, .admin-menu button { width: auto; min-height: 36px; font-size: 13.5px; background: rgba(255, 255, 255, .08); }
-  .admin-menu a[aria-current="page"]::before { display: none; }
-  .admin-menu a[aria-current="page"] { background: #fff; color: var(--bleu); }
+  .admin-menu { position: sticky; top: 0; z-index: 20; height: auto; max-height: 100vh; flex: 0 0 auto; padding: 10px 14px; }
+  .admin-menu .marque { padding: 4px 6px 10px; margin-bottom: 4px; }
+  .menu-bascule { display: flex !important; justify-content: space-between; gap: 10px; min-height: 44px !important; background: rgba(255, 255, 255, .1) !important; font-weight: 600 !important; }
+  .menu-courant { color: var(--or-vif); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .menu-rubriques { display: none; padding-bottom: 8px; }
+  .menu-rubriques.ouvert { display: flex; }
   .admin-contenu { padding: 20px 16px 40px; }
 }
 

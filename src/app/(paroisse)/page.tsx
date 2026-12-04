@@ -4,10 +4,10 @@ import { MesResponsabilites } from "@/components/MesResponsabilites";
 import { db, getParametres } from "@/lib/db";
 import { campagnesAvecTotaux } from "@/lib/campagnes";
 import { BarreCampagne } from "@/components/BarreCampagne";
+import { RUBRIQUES_PAROISSE } from "@/components/RubriquesParoisse";
 import { aUnRole, ROLES_EQUIPE, utilisateurCourant } from "@/lib/auth";
 import { classeStatut, dateCourte, dateLongue, heure, jourUtc, LIBELLE_STATUT, LIBELLE_TOUR } from "@/lib/format";
 import { COULEURS, jourLiturgique, LIBELLE_TEMPS, lienLectures } from "@/lib/liturgie";
-import { Calendrier, Cloche, Coeur, Croix, Horloge, Liste, Livre, Mains, Musique, Porte, Soin } from "@/components/Icones";
 
 export const dynamic = "force-dynamic";
 
@@ -50,21 +50,6 @@ export default async function Accueil({ searchParams }: { searchParams: Promise<
   const repas = tours.find((t) => t.type === "REPAS_PRETRES" && t.date.getTime() === aujourdhui.getTime()) ?? tours.find((t) => t.type === "REPAS_PRETRES");
 
   const couleur = COULEURS[liturgie.couleur];
-  const services = [
-    { href: "/messe", libelle: "Demander une messe", icone: <Croix taille={24} />, or: true },
-    { href: "/offrandes", libelle: "Dîme et denier", icone: <Coeur taille={24} />, or: true },
-    { href: "/priere", libelle: "Intention de prière", icone: <Mains taille={24} /> },
-    { href: "/extraits", libelle: "Extrait d'acte", icone: <Liste taille={24} /> },
-    { href: "/mariage", libelle: "Préparer son mariage", icone: <Coeur taille={24} /> },
-    { href: "/rendez-vous", libelle: "Voir un prêtre", icone: <Horloge taille={24} /> },
-    { href: "/agenda", libelle: "Agenda liturgique", icone: <Calendrier taille={24} /> },
-    { href: "/catechese", libelle: "Catéchèse", icone: <Livre taille={24} /> },
-    { href: "/service", libelle: "Service de messe", icone: <Cloche taille={24} /> },
-    { href: "/mouvements", libelle: "Mouvements et chorales", icone: <Musique taille={24} /> },
-    { href: "/reservations", libelle: "Salles et matériel", icone: <Porte taille={24} /> },
-    { href: "/signaler-malade", libelle: "Signaler un malade", icone: <Soin taille={24} /> },
-    { href: "/plannings", libelle: "Plannings des CEB", icone: <Liste taille={24} /> },
-  ];
   const semaine = [
     ...(nettoyage ? [{ id: nettoyage.id, date: nettoyage.date, titre: LIBELLE_TOUR.NETTOYAGE, detail: nettoyage.ceb.nom }] : []),
     ...(repas ? [{ id: repas.id, date: repas.date, titre: LIBELLE_TOUR.REPAS_PRETRES, detail: repas.ceb.nom }] : []),
@@ -97,14 +82,21 @@ export default async function Accueil({ searchParams }: { searchParams: Promise<
         )}
       </section>
 
-      <nav className="services" aria-label="Services de la paroisse">
-        {services.map((s) => (
-          <Link key={s.href} href={s.href} className={`service${s.or ? " or" : ""}`}>
-            <span className="icone">{s.icone}</span>
-            {s.libelle}
-          </Link>
+      <div className="rubriques-services">
+        {RUBRIQUES_PAROISSE.map((r) => (
+          <section key={r.titre} aria-label={r.titre}>
+            <h2 className="rubrique-services">{r.titre}</h2>
+            <nav className="services">
+              {r.services.map((s) => (
+                <Link key={s.href} href={s.href} className={`service${s.or ? " or" : ""}`}>
+                  <span className="icone">{s.icone}</span>
+                  {s.libelle}
+                </Link>
+              ))}
+            </nav>
+          </section>
         ))}
-      </nav>
+      </div>
 
       <MesResponsabilites u={u} />
 

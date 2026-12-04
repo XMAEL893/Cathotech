@@ -3,6 +3,7 @@ import { getParametres } from "@/lib/db";
 import { aUnRole, ROLES_EQUIPE, utilisateurCourant } from "@/lib/auth";
 import { seDeconnecter } from "@/app/actions/auth";
 import { NavLien } from "@/components/NavLien";
+import { RUBRIQUES_PAROISSE } from "@/components/RubriquesParoisse";
 import { Calendrier, Coeur, Croix, Maison, Personne } from "@/components/Icones";
 
 export default async function LayoutParoisse({ children }: { children: React.ReactNode }) {
@@ -26,24 +27,22 @@ export default async function LayoutParoisse({ children }: { children: React.Rea
             <details className="menu-plus">
               <summary>Plus ▾</summary>
               <div className="panneau">
-                <Link href="/service">Service de messe</Link>
-                <Link href="/dons">Campagnes de dons</Link>
-                <Link href="/extraits">Extrait d&apos;acte</Link>
-                <Link href="/mariage">Préparer son mariage</Link>
-                <Link href="/funerailles">Funérailles</Link>
-                <Link href="/priere">Intentions de prière</Link>
-                <Link href="/rendez-vous">Rendez-vous avec un prêtre</Link>
-                <Link href="/catechese">Catéchèse</Link>
-                <Link href="/mouvements">Mouvements et chorales</Link>
-                <Link href="/reservations">Salles et matériel</Link>
-                <Link href="/signaler-malade">Signaler un malade</Link>
-                <Link href="/plannings">Plannings des CEB</Link>
+                {RUBRIQUES_PAROISSE.map((r) => (
+                  <div key={r.titre} className="panneau-rubrique">
+                    <span className="panneau-titre">{r.titre}</span>
+                    {r.services.map((x) => <Link key={x.href} href={x.href}>{x.libelle}</Link>)}
+                  </div>
+                ))}
+                <div className="panneau-rubrique">
+                  <span className="panneau-titre">Mon compte</span>
                 {u && <Link href="/mes-demandes">Mon espace</Link>}
                 {u && (
                   <form action={seDeconnecter}>
                     <button type="submit">Se déconnecter</button>
                   </form>
                 )}
+                {!u && <Link href="/connexion">Se connecter</Link>}
+                </div>
               </div>
             </details>
             {aUnRole(u, ROLES_EQUIPE) && <Link href="/admin" className="cta">Espace secrétariat</Link>}
