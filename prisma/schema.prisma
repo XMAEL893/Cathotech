@@ -55,6 +55,7 @@ model Parametres {
   denierAdulte   Int    @default(0)
   piecesMariage  String[] @default(["Extrait d'acte de naissance de chacun (moins de 3 mois)", "Extrait de baptême de chacun (moins de 6 mois)", "Certificat de confirmation", "Photocopie des pièces d'identité", "Deux photos d'identité de chacun", "Certificat de préparation au mariage", "Pièces d'identité des témoins"])
   etapesMariage  String[] @default(["Premier entretien avec le prêtre", "Préparation au mariage (sessions)", "Entretien canonique des fiancés", "Publication des bans (3 dimanches)", "Répétition de la célébration"])
+  categoriesBiens String[] @default(["Objets liturgiques", "Vêtements liturgiques", "Livres", "Mobilier", "Sonorisation", "Informatique", "Électroménager", "Véhicules", "Outillage", "Autre"])
   rolesService   String[] @default(["1re lecture", "Psaume", "2e lecture", "Prière universelle", "Servants d'autel", "Chorale", "Quête", "Accueil"])
   tarifExtrait   Int    @default(0) // prix d'un extrait d'acte (par copie), 0 = gratuit
   derniereSauvegarde DateTime? // dernier téléchargement de la sauvegarde complète
@@ -746,4 +747,30 @@ model DossierFunerailles {
   acteId         String?
   acte           ActeSacrement?    @relation(fields: [acteId], references: [id], onDelete: SetNull)
   creeLe         DateTime          @default(now())
+}
+
+enum EtatBien {
+  NEUF
+  BON
+  USAGE
+  A_REPARER
+  HORS_SERVICE
+}
+
+// Inventaire des biens de la paroisse
+model Bien {
+  id              String    @id @default(cuid())
+  nom             String
+  categorie       String // Objets liturgiques, Mobilier, Sonorisation…
+  quantite        Int       @default(1)
+  emplacement     String? // église, sacristie, presbytère, salle…
+  etat            EtatBien  @default(BON)
+  valeur          Int? // valeur estimée de l'ensemble, F CFA
+  dateAcquisition DateTime? @db.Date
+  origine         String? // achat, don de…
+  numeroSerie     String?
+  notes           String?
+  sorti           Boolean   @default(false) // vendu, donné ou détruit : sorti de l'inventaire
+  creeLe          DateTime  @default(now())
+  modifieLe       DateTime  @updatedAt
 }

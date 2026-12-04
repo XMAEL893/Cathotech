@@ -42,6 +42,7 @@ export default async function LayoutAdmin({ children }: { children: React.ReactN
         <NavLien href="/admin/plannings">Plannings des CEB</NavLien>
         <NavLien href="/admin/programme">Programme de l&apos;église</NavLien>
         <NavLien href="/admin/reservations">Salles et matériel</NavLien>
+        <NavLien href="/admin/inventaire">Inventaire des biens</NavLien>
         <span className="groupe-menu">Finances</span>
         <NavLien href="/admin/contributions">Dîme et denier du culte</NavLien>
         <NavLien href="/admin/campagnes">Campagnes de dons</NavLien>
