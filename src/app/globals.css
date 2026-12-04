@@ -228,7 +228,12 @@ tbody tr:hover td { background: #fcfaf6; }
   .carte, .tableau-boite { box-shadow: none; }
   .extrait { border: 0; max-width: none !important; }
   .tuile::before { display: none; }
+  .impression-seule { display: block !important; }
+  .carte input { border: 0 !important; padding: 0 !important; min-height: 0 !important; background: none !important; }
+  .grille { gap: 10px; }
+  .carte { break-inside: avoid; }
 }
+.impression-seule { display: none; }
 
 /* Jauge d'avancement d'une campagne de dons */
 .jauge { height: 12px; border-radius: 999px; background: #eeeae2; overflow: hidden; }

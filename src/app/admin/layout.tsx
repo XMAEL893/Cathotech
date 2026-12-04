@@ -26,6 +26,7 @@ export default async function LayoutAdmin({ children }: { children: React.ReactN
         <NavLien href="/admin/rapport-annuel">Rapport annuel</NavLien>
         <span className="groupe-menu">Messes et sacrements</span>
         <NavLien href="/admin/demandes">Demandes de messe</NavLien>
+        <NavLien href="/admin/service-messe">Service de messe</NavLien>
         <NavLien href="/admin/sacrements">Registres des sacrements</NavLien>
         <NavLien href="/admin/extraits">Demandes d&apos;extraits</NavLien>
         <NavLien href="/admin/priere">Intentions de prière</NavLien>

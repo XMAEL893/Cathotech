@@ -53,6 +53,7 @@ model Parametres {
   denierEnfant   Int    @default(0) // denier du culte d'un catéchumène, selon sa catégorie (F CFA)
   denierJeune    Int    @default(0)
   denierAdulte   Int    @default(0)
+  rolesService   String[] @default(["1re lecture", "Psaume", "2e lecture", "Prière universelle", "Servants d'autel", "Chorale", "Quête", "Accueil"])
   tarifExtrait   Int    @default(0) // prix d'un extrait d'acte (par copie), 0 = gratuit
   derniereSauvegarde DateTime? // dernier téléchargement de la sauvegarde complète
   rappelSauvegarde   DateTime? // dernier rappel envoyé pour la sauvegarde
@@ -80,6 +81,7 @@ model Utilisateur {
   abonnementsPush    AbonnementPush[] @relation("AbonnementsPush")
   groupesCatechese   GroupeCatechese[] @relation("CatechistesGroupe")
   demandesExtrait    DemandeExtrait[] @relation("DemandesExtrait")
+  services           AffectationService[] @relation("ServicesUtilisateur")
   creeLe             DateTime        @default(now())
 }
 
@@ -134,6 +136,7 @@ model Mouvement {
   responsables Utilisateur[]       @relation("ResponsablesMouvement")
   activites    ActiviteMouvement[]
   membres      MembreMouvement[]
+  services     AffectationService[]
   cotisation   Int                 @default(0) // cotisation mensuelle indicative, F CFA
   creeLe       DateTime            @default(now())
 }
@@ -640,4 +643,31 @@ model Campagne {
   active        Boolean        @default(true)
   creeLe        DateTime       @default(now())
   contributions Contribution[]
+}
+
+// Planning du service de messe : qui lit, qui sert, quelle chorale…
+model MesseService {
+  id           String               @id @default(cuid())
+  debut        DateTime // date et heure de la messe
+  libelle      String? // ex. Messe des jeunes, Messe en dioula
+  notes        String?
+  affectations AffectationService[]
+  creeLe       DateTime             @default(now())
+
+  @@index([debut])
+}
+
+model AffectationService {
+  id            String       @id @default(cuid())
+  messeId       String
+  messe         MesseService @relation(fields: [messeId], references: [id], onDelete: Cascade)
+  role          String // 1re lecture, servants, chorale…
+  nom           String // personne ou groupe, tel qu'affiché
+  utilisateurId String?
+  utilisateur   Utilisateur? @relation("ServicesUtilisateur", fields: [utilisateurId], references: [id], onDelete: SetNull)
+  mouvementId   String?
+  mouvement     Mouvement?   @relation(fields: [mouvementId], references: [id], onDelete: SetNull)
+  rappelEnvoye  Boolean      @default(false)
+
+  @@unique([messeId, role])
 }

@@ -7,7 +7,7 @@ import { BarreCampagne } from "@/components/BarreCampagne";
 import { aUnRole, ROLES_EQUIPE, utilisateurCourant } from "@/lib/auth";
 import { classeStatut, dateCourte, dateLongue, heure, jourUtc, LIBELLE_STATUT, LIBELLE_TOUR } from "@/lib/format";
 import { COULEURS, jourLiturgique, LIBELLE_TEMPS, lienLectures } from "@/lib/liturgie";
-import { Calendrier, Coeur, Croix, Horloge, Liste, Livre, Mains, Musique, Porte, Soin } from "@/components/Icones";
+import { Calendrier, Cloche, Coeur, Croix, Horloge, Liste, Livre, Mains, Musique, Porte, Soin } from "@/components/Icones";
 
 export const dynamic = "force-dynamic";
 
@@ -57,6 +57,7 @@ export default async function Accueil() {
     { href: "/rendez-vous", libelle: "Voir un prêtre", icone: <Horloge taille={24} /> },
     { href: "/agenda", libelle: "Agenda liturgique", icone: <Calendrier taille={24} /> },
     { href: "/catechese", libelle: "Catéchèse", icone: <Livre taille={24} /> },
+    { href: "/service", libelle: "Service de messe", icone: <Cloche taille={24} /> },
     { href: "/mouvements", libelle: "Mouvements et chorales", icone: <Musique taille={24} /> },
     { href: "/reservations", libelle: "Salles et matériel", icone: <Porte taille={24} /> },
     { href: "/signaler-malade", libelle: "Signaler un malade", icone: <Soin taille={24} /> },
