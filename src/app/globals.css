@@ -74,6 +74,7 @@ p { margin: 0; }
 .page-etroite { max-width: 580px; }
 .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
 .grille-tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+.grille-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 14px; }
 
 .carte { background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon); padding: 20px; display: flex; flex-direction: column; gap: 12px; box-shadow: var(--ombre); }
 a.carte { transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease; }
@@ -132,6 +133,7 @@ details > summary { cursor: pointer; }
 .pill-ok { color: var(--vert); background: var(--vert-clair); }
 .pill-attente { color: var(--ambre); background: var(--ambre-clair); }
 .pill-neutre { color: var(--gris); background: #eeeae2; }
+.pill-erreur { color: var(--rouge); background: #fbeeec; }
 .alerte { padding: 13px 16px; border-radius: 14px; font-size: 14px; border: 1px solid transparent; }
 .alerte-info { background: var(--ambre-clair); color: #5d3d07; border-color: #f0dcb2; }
 .alerte-erreur { background: #fbeeec; color: var(--rouge); border-color: #f1d0ca; }

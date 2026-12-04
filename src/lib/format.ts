@@ -88,3 +88,20 @@ export const LIBELLE_CATEGORIE: Record<CategorieEvenement, string> = {
 export const MOIS = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
 
 export const heure = (d: Date) => new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Abidjan" }).format(d).replace(":", "h");
+
+export const LIBELLE_STATUT_EXTRAIT: Record<import("@prisma/client").StatutExtrait, string> = {
+  EN_ATTENTE_PAIEMENT: "En attente de paiement",
+  A_PREPARER: "En préparation",
+  PRET: "Prêt à retirer",
+  RETIRE: "Retiré",
+  INTROUVABLE: "Acte introuvable",
+  ANNULE: "Annulé",
+};
+export const CLASSE_STATUT_EXTRAIT: Record<import("@prisma/client").StatutExtrait, string> = {
+  EN_ATTENTE_PAIEMENT: "pill pill-attente",
+  A_PREPARER: "pill pill-attente",
+  PRET: "pill pill-ok",
+  RETIRE: "pill pill-neutre",
+  INTROUVABLE: "pill pill-erreur",
+  ANNULE: "pill pill-neutre",
+};

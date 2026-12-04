@@ -22,6 +22,7 @@ export default async function TableauDeBord() {
     db.contribution.aggregate({ _sum: { montant: true }, where: { annee: aujourdhui.getUTCFullYear(), statut: "PAYEE" } }),
   ]);
   const derniere = (await getParametres()).derniereSauvegarde;
+  const extraitsAPreparer = await db.demandeExtrait.count({ where: { statut: "A_PREPARER" } });
   const sauvegardeEnRetard = !derniere || derniere.getTime() < Date.now() - 7 * 864e5;
   const mois = new Intl.DateTimeFormat("fr-FR", { month: "long" }).format(aujourdhui);
 
@@ -40,6 +41,9 @@ export default async function TableauDeBord() {
         </Link>
         <Link href="/admin/demandes?vue=du-jour" className="carte tuile" style={{ textDecoration: "none", color: "inherit" }}>
           <span className="muted petit">Intentions du jour</span><span className="valeur">{intentionsDuJour}</span>
+        </Link>
+        <Link href="/admin/extraits" className="carte tuile" style={{ textDecoration: "none", color: "inherit" }}>
+          <span className="muted petit">Extraits à préparer</span><span className="valeur">{extraitsAPreparer}</span>
         </Link>
         <div className="carte tuile"><span className="muted petit">Offrandes de messe en {mois}</span><span className="valeur">{fcfa(offrandes._sum.montant ?? 0)}</span></div>
         <Link href="/admin/contributions" className="carte tuile" style={{ textDecoration: "none", color: "inherit" }}>

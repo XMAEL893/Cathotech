@@ -3,7 +3,7 @@ import type { ModePaiement } from "@prisma/client";
 import { db } from "./db";
 
 /**
- * Paiements Mobile Money : offrandes de messe, dîme, denier du culte et dons.
+ * Paiements Mobile Money : offrandes de messe, dîme, denier du culte, dons et extraits d'actes.
  *
  * - Sans clés CinetPay (CINETPAY_API_KEY / CINETPAY_SITE_ID vides), l'application
  *   fonctionne en MODE SIMULATION : le paroissien passe par une page de paiement
@@ -60,6 +60,14 @@ export async function demarrerPaiementContribution(id: string): Promise<string> 
   return lienCinetPay(transactionId, c.montant, `Contribution ${c.numeroRecu}`, `/offrandes/recu/${c.id}`);
 }
 
+export async function demarrerPaiementExtrait(id: string): Promise<string> {
+  const e = await db.demandeExtrait.findUniqueOrThrow({ where: { id } });
+  const transactionId = `${e.reference}-${Date.now().toString(36)}`;
+  await db.demandeExtrait.update({ where: { id }, data: { transactionId } });
+  if (modeSimulation()) return `/extraits/paiement/${e.id}`;
+  return lienCinetPay(transactionId, e.montant, `Extrait ${e.reference}`, `/extraits?ref=${e.id}`);
+}
+
 const MODES_CINETPAY: Record<string, ModePaiement> = {
   OM: "ORANGE_MONEY",
   OMCIV2: "ORANGE_MONEY",
@@ -75,7 +83,8 @@ const MODES_CINETPAY: Record<string, ModePaiement> = {
 export async function verifierTransaction(transactionId: string) {
   const demande = await db.demandeMesse.findUnique({ where: { transactionId } });
   const contribution = demande ? null : await db.contribution.findUnique({ where: { transactionId } });
-  const cible = demande ?? contribution;
+  const extrait = demande || contribution ? null : await db.demandeExtrait.findUnique({ where: { transactionId } });
+  const cible = demande ?? contribution ?? extrait;
   if (!cible || cible.statut !== "EN_ATTENTE_PAIEMENT" || modeSimulation()) return;
 
   const res = await fetch(`${API}/payment/check`, {
@@ -88,6 +97,7 @@ export async function verifierTransaction(transactionId: string) {
   const mode = MODES_CINETPAY[String(data.payment_method ?? "").toUpperCase()] ?? null;
   if (demande) await marquerPayee(demande.id, mode);
   else if (contribution) await marquerContributionPayee(contribution.id, mode);
+  else if (extrait) await marquerExtraitPaye(extrait.id, mode);
 }
 
 export async function marquerPayee(demandeId: string, mode: ModePaiement | null, telephone?: string) {
@@ -102,6 +112,19 @@ export async function marquerContributionPayee(id: string, mode: ModePaiement | 
     where: { id },
     data: { statut: "PAYEE", payeeLe: new Date(), modePaiement: mode ?? undefined, telephonePaiement: telephone },
   });
+}
+
+export async function marquerExtraitPaye(id: string, mode: ModePaiement | null, telephone?: string) {
+  return db.demandeExtrait.update({
+    where: { id },
+    data: { statut: "A_PREPARER", payeeLe: new Date(), modePaiement: mode ?? undefined, telephonePaiement: telephone },
+  });
+}
+
+export async function nouvelleReferenceExtrait() {
+  const annee = new Date().getFullYear();
+  const n = await db.demandeExtrait.count({ where: { reference: { startsWith: `EXT-${annee}-` } } });
+  return `EXT-${annee}-${String(n + 1).padStart(4, "0")}-${Math.random().toString(36).slice(2, 4).toUpperCase()}`;
 }
 
 export async function nouvelleReference() {

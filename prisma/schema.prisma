@@ -53,6 +53,7 @@ model Parametres {
   denierEnfant   Int    @default(0) // denier du culte d'un catéchumène, selon sa catégorie (F CFA)
   denierJeune    Int    @default(0)
   denierAdulte   Int    @default(0)
+  tarifExtrait   Int    @default(0) // prix d'un extrait d'acte (par copie), 0 = gratuit
   derniereSauvegarde DateTime? // dernier téléchargement de la sauvegarde complète
   rappelSauvegarde   DateTime? // dernier rappel envoyé pour la sauvegarde
   vapidPublic    String? // clés des notifications sur téléphone, créées automatiquement
@@ -78,6 +79,7 @@ model Utilisateur {
   reservations       Reservation[]   @relation("Reservations")
   abonnementsPush    AbonnementPush[] @relation("AbonnementsPush")
   groupesCatechese   GroupeCatechese[] @relation("CatechistesGroupe")
+  demandesExtrait    DemandeExtrait[] @relation("DemandesExtrait")
   creeLe             DateTime        @default(now())
 }
 
@@ -259,6 +261,7 @@ model ActeSacrement {
   acteBaptemeId   String?
   acteBapteme     ActeSacrement?  @relation("BaptemeReference", fields: [acteBaptemeId], references: [id], onDelete: SetNull)
   actesSuivants   ActeSacrement[] @relation("BaptemeReference")
+  demandesExtrait DemandeExtrait[]
   baptemeDate     DateTime?     @db.Date
   baptemeLieu     String? // paroisse et ville du baptême
   baptemeMinistre String? // prêtre ou diacre qui a baptisé
@@ -581,4 +584,46 @@ model Reservation {
   creeLe        DateTime          @default(now())
 
   @@index([ressourceId, debut])
+}
+
+enum StatutExtrait {
+  EN_ATTENTE_PAIEMENT
+  A_PREPARER
+  PRET
+  RETIRE
+  INTROUVABLE
+  ANNULE
+}
+
+// Demande d'extrait d'acte (baptême, mariage...) faite en ligne par un paroissien
+model DemandeExtrait {
+  id                String        @id @default(cuid())
+  reference         String        @unique // ex. EXT-2026-0001-AB
+  type              TypeSacrement
+  nom               String
+  prenoms           String
+  dateNaissance     DateTime?     @db.Date
+  pere              String?
+  mere              String?
+  dateSacrement     String? // date ou année approximative, écrite par le demandeur
+  lieuSacrement     String?
+  motif             String? // ex. dossier de mariage, inscription au catéchisme
+  copies            Int           @default(1)
+  montant           Int // F CFA
+  statut            StatutExtrait @default(EN_ATTENTE_PAIEMENT)
+  modePaiement      ModePaiement?
+  telephonePaiement String?
+  transactionId     String?       @unique
+  payeeLe           DateTime?
+  demandeur         String
+  telephone         String?
+  utilisateurId     String?
+  utilisateur       Utilisateur?  @relation("DemandesExtrait", fields: [utilisateurId], references: [id], onDelete: SetNull)
+  acteId            String?
+  acte              ActeSacrement? @relation(fields: [acteId], references: [id], onDelete: SetNull)
+  note              String? // réponse du secrétariat
+  traiteLe          DateTime?
+  creeLe            DateTime      @default(now())
+
+  @@index([statut])
 }

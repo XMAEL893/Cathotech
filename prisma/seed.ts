@@ -24,6 +24,7 @@ async function main() {
     { code: "DIME", nom: "Dîme", ordre: 20 },
     { code: "DENIER_DU_CULTE", nom: "Denier du culte", ordre: 30 },
     { code: "DON", nom: "Dons", ordre: 40 },
+    { code: "EXTRAITS", nom: "Extraits d'actes", ordre: 45 },
   ];
   const premiereFois = (await db.rubriqueCompta.count()) === 0;
   for (const r of auto) {
