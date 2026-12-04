@@ -5,6 +5,7 @@ import { db, getParametres } from "@/lib/db";
 import { aUnRole, ROLES_EQUIPE, utilisateurCourant } from "@/lib/auth";
 import { classeStatut, dateCourte, dateLongue, heure, jourUtc, LIBELLE_STATUT, LIBELLE_TOUR } from "@/lib/format";
 import { COULEURS, jourLiturgique, LIBELLE_TEMPS, lienLectures } from "@/lib/liturgie";
+import { Calendrier, Coeur, Croix, Horloge, Liste, Livre, Mains, Musique, Porte, Soin } from "@/components/Icones";
 
 export const dynamic = "force-dynamic";
 
@@ -44,38 +45,71 @@ export default async function Accueil() {
   const nettoyage = tours.find((t) => t.type === "NETTOYAGE");
   const repas = tours.find((t) => t.type === "REPAS_PRETRES" && t.date.getTime() === aujourdhui.getTime()) ?? tours.find((t) => t.type === "REPAS_PRETRES");
 
+  const couleur = COULEURS[liturgie.couleur];
+  const services = [
+    { href: "/messe", libelle: "Demander une messe", icone: <Croix taille={24} />, or: true },
+    { href: "/offrandes", libelle: "Dîme et denier", icone: <Coeur taille={24} />, or: true },
+    { href: "/priere", libelle: "Intention de prière", icone: <Mains taille={24} /> },
+    { href: "/rendez-vous", libelle: "Voir un prêtre", icone: <Horloge taille={24} /> },
+    { href: "/agenda", libelle: "Agenda liturgique", icone: <Calendrier taille={24} /> },
+    { href: "/catechese", libelle: "Catéchèse", icone: <Livre taille={24} /> },
+    { href: "/mouvements", libelle: "Mouvements et chorales", icone: <Musique taille={24} /> },
+    { href: "/reservations", libelle: "Salles et matériel", icone: <Porte taille={24} /> },
+    { href: "/signaler-malade", libelle: "Signaler un malade", icone: <Soin taille={24} /> },
+    { href: "/plannings", libelle: "Plannings des CEB", icone: <Liste taille={24} /> },
+  ];
+  const semaine = [
+    ...(nettoyage ? [{ id: nettoyage.id, date: nettoyage.date, titre: LIBELLE_TOUR.NETTOYAGE, detail: nettoyage.ceb.nom }] : []),
+    ...(repas ? [{ id: repas.id, date: repas.date, titre: LIBELLE_TOUR.REPAS_PRETRES, detail: repas.ceb.nom }] : []),
+    ...evenements.map((e) => ({ id: e.id, date: e.debut, titre: e.titre, detail: [heure(e.debut), e.lieu].filter(Boolean).join(" · ") })),
+    ...activites.map((a) => ({ id: a.id, date: a.date, titre: a.titre, detail: [a.mouvement.nom, a.lieu].filter(Boolean).join(" · ") })),
+  ].sort((x, y) => x.date.getTime() - y.date.getTime());
+  const jourCourt = new Intl.DateTimeFormat("fr-FR", { weekday: "short", timeZone: "UTC" });
+
   return (
     <main className="page">
-      <div className="pile">
-        <h1>{u ? `Bonjour, ${u.prenoms.split(" ")[0]}` : "Bienvenue"}</h1>
-        <p className="muted">Que la paix du Christ soit avec vous.</p>
-      </div>
-
-      <section className="carte" style={{ borderTop: `6px solid ${COULEURS[liturgie.couleur].hex}` }}>
-        <span className="muted petit">Aujourd&apos;hui · {LIBELLE_TEMPS[liturgie.temps]} · couleur {COULEURS[liturgie.couleur].libelle.toLowerCase()}</span>
-        <strong style={{ fontSize: 17 }}>{liturgie.nom}</strong>
-        <div className="rangee petit">
-          <a href={lienLectures(aujourdhui)} target="_blank" rel="noopener noreferrer">Lectures du jour</a>
-          <Link href="/agenda">Calendrier et programme</Link>
+      <section className="hero">
+        <div className="pile" style={{ gap: 4 }}>
+          <h1>{u ? `Bonjour, ${u.prenoms.split(" ")[0]}` : "Bienvenue"}</h1>
+          <p className="sous-titre">Que la paix du Christ soit avec vous.</p>
         </div>
+        <div className="jour-liturgique">
+          <span className="disque" style={{ background: couleur.hex }} title={`Couleur liturgique : ${couleur.libelle}`} />
+          <div className="pile">
+            <span className="petit" style={{ opacity: 0.75 }}>{dateLongue(aujourdhui).replace(/^./, (c) => c.toUpperCase())} · {LIBELLE_TEMPS[liturgie.temps].replace(/^./, (c) => c.toLowerCase())}</span>
+            <strong>{liturgie.nom}</strong>
+            <div className="liens">
+              <a href={lienLectures(aujourdhui)} target="_blank" rel="noopener noreferrer">Lectures du jour →</a>
+              <Link href="/agenda">Calendrier →</Link>
+            </div>
+          </div>
+        </div>
+        {aUnRole(u, ROLES_EQUIPE) && (
+          <Link href="/admin" className="btn btn-or" style={{ alignSelf: "flex-start", position: "relative" }}>Ouvrir l&apos;espace secrétariat</Link>
+        )}
       </section>
 
-      {aUnRole(u, ROLES_EQUIPE) && (
-        <Link href="/admin" className="btn btn-second">Ouvrir l&apos;espace secrétariat</Link>
-      )}
+      <nav className="services" aria-label="Services de la paroisse">
+        {services.map((s) => (
+          <Link key={s.href} href={s.href} className={`service${s.or ? " or" : ""}`}>
+            <span className="icone">{s.icone}</span>
+            {s.libelle}
+          </Link>
+        ))}
+      </nav>
+
+      <MesResponsabilites u={u} />
 
       <div className="grille">
-        <MesResponsabilites u={u} />
-        <section className="carte">
-          <h2>Demander une messe</h2>
-          <p className="muted">Pour un défunt, une action de grâce ou une intention particulière. Paiement de l&apos;offrande par Mobile Money.</p>
-          <Link href="/messe" className="btn">Faire une demande</Link>
-        </section>
-
         {u && (
           <section className="carte">
-            <h2>Mes demandes</h2>
-            {mesDemandes.length === 0 && <p className="muted">Aucune demande pour l&apos;instant.</p>}
+            <div className="titre-section" style={{ marginTop: 0 }}><h2>Mes demandes de messe</h2>{mesDemandes.length > 0 && <Link href="/mes-demandes">Tout voir</Link>}</div>
+            {mesDemandes.length === 0 && (
+              <>
+                <p className="muted">Aucune demande pour l&apos;instant.</p>
+                <Link href="/messe" className="btn" style={{ alignSelf: "flex-start" }}>Demander une messe</Link>
+              </>
+            )}
             {mesDemandes.map((d) => (
               <div className="ligne" key={d.id}>
                 <div className="pile">
@@ -85,92 +119,38 @@ export default async function Accueil() {
                 <span className={classeStatut(d.statut)}>{LIBELLE_STATUT[d.statut]}</span>
               </div>
             ))}
-            {mesDemandes.length > 0 && <Link href="/mes-demandes" className="petit">Tout voir</Link>}
           </section>
         )}
 
         <section className="carte">
-          <h2>Cette semaine</h2>
-          <div className="pile">
-            <span className="muted petit">{LIBELLE_TOUR.NETTOYAGE}</span>
-            <span style={{ fontWeight: 500 }}>{nettoyage ? `${nettoyage.ceb.nom} · ${dateLongue(nettoyage.date)}` : "Pas encore planifié"}</span>
-          </div>
-          <div className="pile">
-            <span className="muted petit">{LIBELLE_TOUR.REPAS_PRETRES}</span>
-            <span style={{ fontWeight: 500 }}>{repas ? `${repas.ceb.nom} · ${dateLongue(repas.date)}` : "Pas encore planifié"}</span>
-          </div>
-          {evenements.map((e) => (
-            <div className="pile" key={e.id}>
-              <span className="muted petit">Programme de l&apos;église</span>
-              <span style={{ fontWeight: 500 }}>{e.titre} · {dateCourte(e.debut)} à {heure(e.debut)}{e.lieu ? ` · ${e.lieu}` : ""}</span>
+          <div className="titre-section" style={{ marginTop: 0 }}><h2>Cette semaine</h2><Link href="/plannings">Plannings</Link></div>
+          {semaine.length === 0 && <p className="muted">Rien d&apos;inscrit au programme cette semaine.</p>}
+          {semaine.map((e) => (
+            <div className="evenement" key={e.id}>
+              <span className="date"><small>{jourCourt.format(e.date).replace(".", "")}</small><b>{e.date.getUTCDate()}</b></span>
+              <div className="pile">
+                <span style={{ fontWeight: 600 }}>{e.titre}</span>
+                {e.detail && <span className="muted petit">{e.detail}</span>}
+              </div>
             </div>
           ))}
-          {activites.map((a) => (
-            <div className="pile" key={a.id}>
-              <span className="muted petit">{a.mouvement.nom}</span>
-              <span style={{ fontWeight: 500 }}>{a.titre} · {dateCourte(a.date)}{a.lieu ? ` · ${a.lieu}` : ""}</span>
-            </div>
-          ))}
-          <Link href="/plannings" className="petit">Voir tous les plannings</Link>
-        </section>
-
-        <section className="carte">
-          <h2>Prière et rendez-vous</h2>
-          <p className="muted">Confiez une intention de prière ou prenez rendez-vous avec un prêtre (confession, conseil, préparation au mariage…).</p>
-          <div className="rangee">
-            <Link href="/priere" className="btn btn-second">Intention de prière</Link>
-            <Link href="/rendez-vous" className="btn btn-second">Rendez-vous</Link>
-          </div>
-        </section>
-
-        <section className="carte">
-          <h2>Salles et matériel</h2>
-          <p className="muted">Réservez une salle paroissiale, des chaises, des bâches ou la sonorisation pour vos réunions et vos fêtes.</p>
-          <Link href="/reservations" className="btn btn-second" style={{ alignSelf: "flex-start" }}>Réserver</Link>
-        </section>
-
-        <section className="carte">
-          <h2>Catéchèse</h2>
-          <p className="muted">Inscrivez vos enfants au catéchisme et suivez leur présence et leur préparation aux sacrements.</p>
-          <Link href="/catechese" className="btn btn-second">Inscriptions au catéchisme</Link>
-        </section>
-
-        <section className="carte">
-          <h2>Mouvements et chorales</h2>
-          <p className="muted">Découvrez les mouvements de la paroisse et demandez à en devenir membre.</p>
-          <Link href="/mouvements" className="btn btn-second">Voir les mouvements</Link>
-        </section>
-
-        <section className="carte">
-          <h2>Un malade à visiter ?</h2>
-          <p className="muted">Signalez une personne malade ou âgée qui souhaite la visite d&apos;un prêtre, la communion ou l&apos;onction.</p>
-          <Link href="/signaler-malade" className="btn btn-second">Signaler un malade</Link>
-        </section>
-
-        <section className="carte">
-          <h2>Dîme et denier du culte</h2>
-          <p className="muted">Soutenez la vie de la paroisse. Paiement par Mobile Money, reçu immédiat.</p>
-          <div className="rangee">
-            <Link href="/offrandes" className="btn">Donner ma dîme</Link>
-            <Link href="/offrandes?type=denier" className="btn btn-second">Denier du culte</Link>
-          </div>
-        </section>
-
-        <section className="carte">
-          <h2>Horaires des messes</h2>
-          <p style={{ whiteSpace: "pre-line" }}>{p.horaires}</p>
         </section>
 
         <section className="carte">
           <h2>Annonces</h2>
           {annonces.length === 0 && <p className="muted">Aucune annonce en ce moment.</p>}
           {annonces.map((a) => (
-            <div className="pile" key={a.id} style={{ paddingTop: 6 }}>
+            <div className="pile" key={a.id} style={{ paddingTop: 10, borderTop: "1px solid var(--ligne)" }}>
               <span style={{ fontWeight: 600 }}>{a.titre}</span>
-              <span style={{ whiteSpace: "pre-line" }}>{a.contenu}</span>
+              <span style={{ whiteSpace: "pre-line" }} className="muted">{a.contenu}</span>
             </div>
           ))}
           <BoutonNotifications />
+        </section>
+
+        <section className="carte">
+          <h2>Horaires des messes</h2>
+          <p style={{ whiteSpace: "pre-line" }}>{p.horaires}</p>
         </section>
       </div>
     </main>

@@ -23,21 +23,26 @@ export default async function LayoutParoisse({ children }: { children: React.Rea
             <Link href="/messe">Demander une messe</Link>
             <Link href="/agenda">Agenda</Link>
             <Link href="/offrandes">Dîme et denier</Link>
-            <Link href="/priere">Prière</Link>
-            <Link href="/rendez-vous">Rendez-vous</Link>
-            <Link href="/reservations">Salles</Link>
-            <Link href="/catechese">Catéchèse</Link>
-            <Link href="/mouvements">Mouvements</Link>
-            <Link href="/plannings">Plannings</Link>
-            {u && <Link href="/mes-demandes">Mes demandes</Link>}
-            {aUnRole(u, ROLES_EQUIPE) && <Link href="/admin">Espace secrétariat</Link>}
-            {u ? (
-              <form action={seDeconnecter}>
-                <button type="submit">Se déconnecter</button>
-              </form>
-            ) : (
-              <Link href="/connexion">Se connecter</Link>
-            )}
+            <details className="menu-plus">
+              <summary>Plus ▾</summary>
+              <div className="panneau">
+                <Link href="/priere">Intentions de prière</Link>
+                <Link href="/rendez-vous">Rendez-vous avec un prêtre</Link>
+                <Link href="/catechese">Catéchèse</Link>
+                <Link href="/mouvements">Mouvements et chorales</Link>
+                <Link href="/reservations">Salles et matériel</Link>
+                <Link href="/signaler-malade">Signaler un malade</Link>
+                <Link href="/plannings">Plannings des CEB</Link>
+                {u && <Link href="/mes-demandes">Mon espace</Link>}
+                {u && (
+                  <form action={seDeconnecter}>
+                    <button type="submit">Se déconnecter</button>
+                  </form>
+                )}
+              </div>
+            </details>
+            {aUnRole(u, ROLES_EQUIPE) && <Link href="/admin" className="cta">Espace secrétariat</Link>}
+            {!u && <Link href="/connexion" className="cta">Se connecter</Link>}
           </nav>
         </div>
       </header>

@@ -23,22 +23,28 @@ export default async function LayoutAdmin({ children }: { children: React.ReactN
         </Link>
         <NavLien href="/admin" exact>Tableau de bord</NavLien>
         <NavLien href="/admin/cure">Tableau de bord du curé</NavLien>
+        <span className="groupe-menu">Messes et sacrements</span>
         <NavLien href="/admin/demandes">Demandes de messe</NavLien>
-        <NavLien href="/admin/plannings">Plannings</NavLien>
         <NavLien href="/admin/sacrements">Registres des sacrements</NavLien>
-        <NavLien href="/admin/contributions">Dîme et denier du culte</NavLien>
-        <NavLien href="/admin/comptabilite">Comptabilité</NavLien>
-        <NavLien href="/admin/programme">Programme de l&apos;église</NavLien>
-        <NavLien href="/admin/paroissiens">Familles et paroissiens</NavLien>
-        <NavLien href="/admin/malades">Malades à visiter</NavLien>
         <NavLien href="/admin/priere">Intentions de prière</NavLien>
         <NavLien href="/admin/rendez-vous">Rendez-vous</NavLien>
-        <NavLien href="/admin/reservations">Salles et matériel</NavLien>
+        <span className="groupe-menu">Communauté</span>
+        <NavLien href="/admin/paroissiens">Familles et paroissiens</NavLien>
+        <NavLien href="/admin/malades">Malades à visiter</NavLien>
         <NavLien href="/admin/catechese">Catéchèse</NavLien>
         <NavLien href="/admin/mouvements">Mouvements et chorales</NavLien>
-        <NavLien href="/admin/annonces">Annonces</NavLien>
+        <NavLien href="/admin/plannings">Plannings des CEB</NavLien>
+        <NavLien href="/admin/programme">Programme de l&apos;église</NavLien>
+        <NavLien href="/admin/reservations">Salles et matériel</NavLien>
+        <span className="groupe-menu">Finances</span>
+        <NavLien href="/admin/contributions">Dîme et denier du culte</NavLien>
+        <NavLien href="/admin/comptabilite">Comptabilité</NavLien>
+        <span className="groupe-menu">Communication</span>
+        <NavLien href="/admin/annonces">Annonces et notifications</NavLien>
+        <span className="groupe-menu">Réglages</span>
         {aUnRole(u, ["ADMIN", "SECRETARIAT"]) && <NavLien href="/admin/parametres">Paramètres</NavLien>}
         <NavLien href="/admin/compte">Mon compte</NavLien>
+        <NavLien href="/">Voir l&apos;application</NavLien>
         <form action={seDeconnecter}><button type="submit">Se déconnecter</button></form>
       </nav>
       <main className="admin-contenu">{children}</main>

@@ -1,3 +1,4 @@
+import { Croix } from "@/components/Icones";
 import Link from "next/link";
 import { seConnecter } from "@/app/actions/auth";
 import { FormAuth } from "@/components/FormAuth";
@@ -8,7 +9,11 @@ export default async function Connexion({ searchParams }: { searchParams: Promis
   const { retour = "/" } = await searchParams;
   return (
     <main className="page page-etroite">
-      <h1>Se connecter</h1>
+      <div className="auth-tete">
+        <span className="embleme"><Croix taille={30} /></span>
+        <h1>Se connecter</h1>
+        <p className="muted">Retrouvez vos demandes de messe, vos reçus et la vie de la paroisse.</p>
+      </div>
       <section className="carte">
         <FormAuth action={seConnecter} bouton="Se connecter">
           <input type="hidden" name="retour" value={retour} />

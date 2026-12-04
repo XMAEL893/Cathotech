@@ -1,3 +1,4 @@
+import { Croix } from "@/components/Icones";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { sInscrire } from "@/app/actions/auth";
@@ -11,7 +12,11 @@ export default async function Inscription({ searchParams }: { searchParams: Prom
   const cebs = await db.ceb.findMany({ where: { actif: true }, orderBy: { nom: "asc" } });
   return (
     <main className="page page-etroite">
-      <h1>Créer un compte</h1>
+      <div className="auth-tete">
+        <span className="embleme"><Croix taille={30} /></span>
+        <h1>Créer un compte</h1>
+        <p className="muted">Gratuit. Il suffit de votre numéro de téléphone.</p>
+      </div>
       <section className="carte">
         <FormAuth action={sInscrire} bouton="Créer mon compte">
           <input type="hidden" name="retour" value={retour} />

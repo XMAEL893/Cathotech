@@ -3,7 +3,7 @@ import { Inter, Lora } from "next/font/google";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
-const lora = Lora({ subsets: ["latin"], weight: "600", variable: "--font-lora" });
+const lora = Lora({ subsets: ["latin"], weight: ["500", "600", "700"], variable: "--font-lora" });
 
 export const metadata: Metadata = {
   title: { default: "CATHOTech", template: "%s · CATHOTech" },
