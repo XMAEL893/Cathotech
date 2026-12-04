@@ -50,6 +50,9 @@ model Parametres {
   nomDiocese     String @default("[Nom du diocèse]")
   soldeInitial   Int    @default(0) // argent en caisse au démarrage de la comptabilité dans le logiciel
   debutCompta    DateTime? // date à partir de laquelle la comptabilité est tenue dans le logiciel
+  denierEnfant   Int    @default(0) // denier du culte d'un catéchumène, selon sa catégorie (F CFA)
+  denierJeune    Int    @default(0)
+  denierAdulte   Int    @default(0)
   vapidPublic    String? // clés des notifications sur téléphone, créées automatiquement
   vapidPrivate   String?
 }
@@ -304,6 +307,8 @@ model Contribution {
   utilisateur       Utilisateur?       @relation("ContributionsUtilisateur", fields: [utilisateurId], references: [id], onDelete: SetNull)
   cebId             String?
   saisieParId       String?
+  inscriptionId     String? // denier du culte d'un catéchumène
+  inscription       InscriptionCatechese? @relation(fields: [inscriptionId], references: [id], onDelete: SetNull)
   payeeLe           DateTime?
   creeLe            DateTime           @default(now())
 
@@ -367,6 +372,12 @@ model VisiteMalade {
   @@index([date])
 }
 
+enum CategorieCatechumene {
+  ENFANT
+  JEUNE
+  ADULTE
+}
+
 enum DecisionFinAnnee {
   PASSE // passe en classe supérieure
   REDOUBLE
@@ -413,6 +424,8 @@ model InscriptionCatechese {
   presences     PresenceCatechese[]
   decision      DecisionFinAnnee? // décision de fin d'année
   suiteCreee    Boolean            @default(false) // déjà réinscrit pour l'année suivante
+  categorie     CategorieCatechumene @default(ENFANT) // le montant du denier du culte en dépend
+  contributions Contribution[]
   creeLe        DateTime           @default(now())
 }
 

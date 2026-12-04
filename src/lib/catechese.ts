@@ -46,3 +46,19 @@ export const LIBELLE_STATUT_CATE: Record<StatutCatechumene, string> = {
   SACREMENT_RECU: "Sacrement reçu",
   ABANDON: "Abandon",
 };
+
+export const LIBELLE_CATEGORIE_CATE = { ENFANT: "Enfant", JEUNE: "Jeune", ADULTE: "Adulte" } as const;
+export type CategorieCate = keyof typeof LIBELLE_CATEGORIE_CATE;
+export const CATEGORIES_CATE = Object.keys(LIBELLE_CATEGORIE_CATE) as CategorieCate[];
+
+/** Catégorie proposée d'après l'âge : moins de 13 ans enfant, moins de 18 ans jeune, sinon adulte. */
+export function categorieParAge(naissance: Date | null): CategorieCate {
+  if (!naissance) return "ENFANT";
+  const age = (Date.now() - naissance.getTime()) / (365.25 * 864e5);
+  return age < 13 ? "ENFANT" : age < 18 ? "JEUNE" : "ADULTE";
+}
+
+/** Montant du denier du culte attendu pour une catégorie, d'après les Paramètres. */
+export function denierAttendu(p: { denierEnfant: number; denierJeune: number; denierAdulte: number }, c: CategorieCate) {
+  return c === "ADULTE" ? p.denierAdulte : c === "JEUNE" ? p.denierJeune : p.denierEnfant;
+}

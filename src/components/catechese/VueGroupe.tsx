@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { db } from "@/lib/db";
-import { changerStatutCatechumene, creerSeance, enregistrerDecisions, enregistrerGroupe, inscrireAuSecretariat } from "@/app/actions/catechese";
-import { APPEL_ACTIF, LIBELLE_STATUT_CATE, NIVEAUX, niveauSuivant } from "@/lib/catechese";
-import { dateCourte, dateIso, dateNumerique, jourUtc, sacrementParType } from "@/lib/format";
+import { db, getParametres } from "@/lib/db";
+import { aUnRole, ROLES_GESTION, utilisateurCourant } from "@/lib/auth";
+import { changerStatutCatechumene, creerSeance, encaisserDenierCatechumene, enregistrerDecisions, enregistrerGroupe, inscrireAuSecretariat } from "@/app/actions/catechese";
+import { APPEL_ACTIF, CATEGORIES_CATE, denierAttendu, LIBELLE_CATEGORIE_CATE, LIBELLE_STATUT_CATE, NIVEAUX, niveauSuivant } from "@/lib/catechese";
+import { dateCourte, dateIso, dateNumerique, fcfa, jourUtc, sacrementParType } from "@/lib/format";
 import { Message } from "@/components/Message";
 
 /**
@@ -12,10 +13,12 @@ import { Message } from "@/components/Message";
  * et inscrire au registre des sacrements.
  */
 export async function VueGroupe({ id, sp, base, equipe }: { id: string; sp: { ok?: string; erreur?: string; modifier?: string }; base: string; equipe: boolean }) {
+  const [p, moi] = await Promise.all([getParametres(), utilisateurCourant()]);
+  const gestion = aUnRole(moi, ROLES_GESTION);
   const g = await db.groupeCatechese.findUnique({
     where: { id },
     include: {
-      inscriptions: { include: { presences: true }, orderBy: [{ nom: "asc" }, { prenoms: "asc" }] },
+      inscriptions: { include: { presences: true, contributions: { where: { statut: "PAYEE" }, select: { montant: true } } }, orderBy: [{ nom: "asc" }, { prenoms: "asc" }] },
       seances: { include: { presences: true }, orderBy: { date: "desc" } },
     },
   });
@@ -65,10 +68,10 @@ export async function VueGroupe({ id, sp, base, equipe }: { id: string; sp: { ok
       <Message ok={sp.ok} erreur={sp.erreur} />
 
       <div className="tableau-boite">
-        <table style={{ minWidth: 760 }}>
-          <thead><tr><th>Nom et prénoms</th><th>Naissance</th><th>Parent · téléphone</th><th>Baptisé(e)</th>{APPEL_ACTIF && <th>Présence</th>}<th>Statut</th></tr></thead>
+        <table style={{ minWidth: 980 }}>
+          <thead><tr><th>Nom et prénoms</th><th>Naissance</th><th>Parent · téléphone</th><th>Baptisé(e)</th>{APPEL_ACTIF && <th>Présence</th>}<th>Catégorie et statut</th><th>Denier du culte</th></tr></thead>
           <tbody>
-            {g.inscriptions.length === 0 && <tr><td colSpan={APPEL_ACTIF ? 6 : 5} className="muted">Aucun inscrit.</td></tr>}
+            {g.inscriptions.length === 0 && <tr><td colSpan={APPEL_ACTIF ? 7 : 6} className="muted">Aucun inscrit.</td></tr>}
             {g.inscriptions.map((i) => {
               const presents = i.presences.filter((p) => p.present).length;
               const taux = nbSeances ? Math.round((presents / nbSeances) * 100) : null;
@@ -82,6 +85,9 @@ export async function VueGroupe({ id, sp, base, equipe }: { id: string; sp: { ok
                   <td>
                     <form action={changerStatutCatechumene} className="rangee" style={{ gap: 6, flexWrap: "nowrap" }}>
                       <input type="hidden" name="id" value={i.id} />
+                      <select name="categorie" defaultValue={i.categorie} aria-label="Catégorie" style={{ minHeight: 36 }}>
+                        {CATEGORIES_CATE.map((c) => <option key={c} value={c}>{LIBELLE_CATEGORIE_CATE[c]}</option>)}
+                      </select>
                       <select name="statut" defaultValue={i.statut} aria-label="Statut" style={{ minHeight: 36 }}>
                         {Object.entries(LIBELLE_STATUT_CATE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                       </select>
@@ -93,6 +99,28 @@ export async function VueGroupe({ id, sp, base, equipe }: { id: string; sp: { ok
                         </Link>
                       )}
                     </form>
+                  </td>
+                  <td style={{ whiteSpace: "nowrap" }}>
+                    {(() => {
+                      const du = denierAttendu(p, i.categorie);
+                      const paye = i.contributions.reduce((t, c) => t + c.montant, 0);
+                      const reste = Math.max(0, du - paye);
+                      return (
+                        <div className="pile" style={{ gap: 4 }}>
+                          {du === 0 ? <span className="muted petit">Montant à fixer dans Paramètres</span>
+                            : reste === 0 ? <span className="pill pill-ok">Payé · {fcfa(paye)}</span>
+                            : <span className="pill pill-attente">{fcfa(paye)} / {fcfa(du)}</span>}
+                          {gestion && reste > 0 && (
+                            <form action={encaisserDenierCatechumene} className="rangee" style={{ gap: 4, flexWrap: "nowrap" }}>
+                              <input type="hidden" name="inscriptionId" value={i.id} />
+                              <input type="hidden" name="base" value={base} />
+                              <input name="montant" inputMode="numeric" defaultValue={reste} aria-label="Montant reçu" style={{ minHeight: 34, width: 90, padding: "0 8px" }} />
+                              <button className="btn btn-petit btn-second" type="submit">Encaisser</button>
+                            </form>
+                          )}
+                        </div>
+                      );
+                    })()}
                   </td>
                 </tr>
               );
@@ -139,6 +167,9 @@ export async function VueGroupe({ id, sp, base, equipe }: { id: string; sp: { ok
               <label className="champ">Téléphone<input name="telephone" type="tel" /></label>
             </div>
             <div className="form-ligne">
+<label className="champ">Catégorie
+                <select name="categorie" defaultValue="ENFANT">{CATEGORIES_CATE.map((c) => <option key={c} value={c}>{LIBELLE_CATEGORIE_CATE[c]}</option>)}</select>
+              </label>
               <label className="choix" style={{ flex: "0 0 auto", minHeight: 46 }}><input type="checkbox" name="baptise" />Baptisé(e)</label>
               <label className="champ">Paroisse du baptême<input name="baptemeLieu" /></label>
             </div>

@@ -6,7 +6,8 @@ import type { DecisionFinAnnee, StatutCatechumene, TypeSacrement } from "@prisma
 import { db } from "@/lib/db";
 import { exigerConnexion, exigerRole, ROLES_GESTION } from "@/lib/auth";
 import { peutGererGroupe } from "@/lib/droits";
-import { anneePastorale, anneeSuivante, niveauSuivant } from "@/lib/catechese";
+import { anneePastorale, anneeSuivante, CATEGORIES_CATE, categorieParAge, type CategorieCate, niveauSuivant } from "@/lib/catechese";
+import { nouveauNumeroRecu } from "@/lib/paiement";
 
 const txt = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const jour = (v: string) => (v ? new Date(`${v}T00:00:00Z`) : null);
@@ -15,6 +16,8 @@ function fin(chemin: string, msg: string, erreur = false): never {
   revalidatePath("/catechese", "layout");
   redirect(`${chemin}${chemin.includes("?") ? "&" : "?"}${erreur ? "erreur" : "ok"}=${encodeURIComponent(msg)}`);
 }
+const categorieChoisie = (f: FormData): CategorieCate | null => (CATEGORIES_CATE.includes(txt(f, "categorie") as CategorieCate) ? (txt(f, "categorie") as CategorieCate) : null);
+
 /** Chemin des pages du groupe : espace secrétariat ou espace du catéchiste. */
 const baseDe = (f: FormData) => (txt(f, "base") === "/catechese/groupe" ? "/catechese/groupe" : "/admin/catechese");
 /** Vérifie que la personne connectée peut gérer ce groupe (équipe paroissiale ou catéchiste du groupe). */
@@ -58,6 +61,7 @@ async function creerInscription(form: FormData, utilisateurId: string | null) {
       telephone: txt(form, "telephone") || null,
       baptise: form.get("baptise") === "on",
       baptemeLieu: txt(form, "baptemeLieu") || null,
+      categorie: categorieChoisie(form) ?? categorieParAge(jour(txt(form, "dateNaissance"))),
       utilisateurId,
     },
   });
@@ -84,7 +88,8 @@ export async function changerStatutCatechumene(form: FormData) {
   await exigerGroupe(avant.groupeId);
   const statut = txt(form, "statut") as StatutCatechumene;
   if (!STATUTS.includes(statut)) redirect("/catechese");
-  const i = await db.inscriptionCatechese.update({ where: { id: avant.id }, data: { statut } });
+  const categorie = categorieChoisie(form);
+  const i = await db.inscriptionCatechese.update({ where: { id: avant.id }, data: { statut, ...(categorie ? { categorie } : {}) } });
   fin(`${baseDe(form)}/${i.groupeId}`, "Statut mis à jour.");
 }
 
@@ -170,6 +175,7 @@ export async function preparerAnneeSuivante(form: FormData) {
           telephone: i.telephone,
           baptise: i.baptise,
           baptemeLieu: i.baptemeLieu,
+          categorie: i.categorie,
           utilisateurId: i.utilisateurId,
           notes: i.decision === "REDOUBLE" ? `Redouble la ${i.groupe.niveau} (${annee}).` : null,
         },
@@ -183,4 +189,33 @@ export async function preparerAnneeSuivante(form: FormData) {
     `/admin/catechese?annee=${suivante}`,
     `Année ${suivante} préparée : ${passent} enfant(s) passent en classe supérieure, ${redoublent} redoublent${terminent ? `, ${terminent} terminent le parcours` : ""}.`,
   );
+}
+
+/** Le secrétariat encaisse le denier du culte d'un catéchumène (espèces ou Mobile Money reçu au bureau). */
+export async function encaisserDenierCatechumene(form: FormData) {
+  const moi = await exigerRole(ROLES_GESTION);
+  const i = await db.inscriptionCatechese.findUnique({ where: { id: txt(form, "inscriptionId") }, include: { groupe: true } });
+  if (!i) redirect("/admin/catechese");
+  const base = baseDe(form);
+  const retour = txt(form, "retour") || `${base}/${i.groupeId}`;
+  const m = Math.round(Number(txt(form, "montant").replace(/\s/g, "")) || 0);
+  if (m <= 0) fin(retour, "Indiquez le montant reçu.", true);
+  const c = await db.contribution.create({
+    data: {
+      numeroRecu: await nouveauNumeroRecu(),
+      type: "DENIER_DU_CULTE",
+      montant: m,
+      annee: new Date().getUTCFullYear(),
+      periode: `Catéchèse ${i.groupe.anneePastorale}`,
+      nomDonateur: `${i.prenoms} ${i.nom}`,
+      statut: "PAYEE",
+      modePaiement: "ESPECES",
+      payeeLe: new Date(),
+      utilisateurId: i.utilisateurId,
+      inscriptionId: i.id,
+      saisieParId: moi.id,
+    },
+  });
+  revalidatePath("/admin/contributions");
+  fin(retour, `Denier de ${i.prenoms} ${i.nom} encaissé : ${m.toLocaleString("fr-FR")} F CFA (reçu ${c.numeroRecu}).`);
 }

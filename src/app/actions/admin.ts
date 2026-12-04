@@ -226,6 +226,9 @@ export async function enregistrerParoisse(form: FormData) {
       joursNettoyage: jours("joursNettoyage"),
       montantDenier: entier(form, "montantDenier"),
       nomDiocese: txt(form, "nomDiocese") || "[Nom du diocèse]",
+      denierEnfant: entier(form, "denierEnfant"),
+      denierJeune: entier(form, "denierJeune"),
+      denierAdulte: entier(form, "denierAdulte"),
     },
   });
   retour(P, "Réglages enregistrés.");

@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { ModePaiement, TypeContribution } from "@prisma/client";
-import { db } from "@/lib/db";
+import { db, getParametres } from "@/lib/db";
+import { denierAttendu } from "@/lib/catechese";
 import { exigerConnexion, exigerRole, ROLES_GESTION } from "@/lib/auth";
 import { demarrerPaiementContribution, marquerContributionPayee, modeSimulation, nouveauNumeroRecu } from "@/lib/paiement";
 
@@ -107,4 +108,38 @@ export async function annulerContribution(form: FormData) {
   await exigerRole(["ADMIN"]);
   await db.contribution.update({ where: { id: txt(form, "id") }, data: { statut: "ANNULEE" } }).catch(() => null);
   redirect(`/admin/contributions?ok=${encodeURIComponent("Contribution annulée.")}`);
+}
+
+/** Un parent paie en ligne le denier du culte de son enfant inscrit au catéchisme. */
+export async function payerDenierCatechumene(form: FormData) {
+  const u = await exigerConnexion("/catechese");
+  const i = await db.inscriptionCatechese.findFirst({
+    where: { id: txt(form, "inscriptionId"), utilisateurId: u.id },
+    include: { groupe: true, contributions: { where: { statut: "PAYEE" } } },
+  });
+  if (!i) redirect("/catechese");
+  const p = await getParametres();
+  const reste = denierAttendu(p, i.categorie) - i.contributions.reduce((s, c) => s + c.montant, 0);
+  if (reste < 100) redirect(`/catechese?erreur=${encodeURIComponent("Le denier de " + i.prenoms + " est déjà réglé.")}`);
+  const c = await db.contribution.create({
+    data: {
+      numeroRecu: await nouveauNumeroRecu(),
+      type: "DENIER_DU_CULTE",
+      montant: reste - (reste % 5),
+      annee: new Date().getUTCFullYear(),
+      periode: `Catéchèse ${i.groupe.anneePastorale}`,
+      nomDonateur: `${i.prenoms} ${i.nom}`,
+      utilisateurId: u.id,
+      cebId: u.cebId,
+      inscriptionId: i.id,
+    },
+  });
+  let url: string;
+  try {
+    url = await demarrerPaiementContribution(c.id);
+  } catch (e) {
+    console.error(e);
+    redirect(`/catechese?erreur=${encodeURIComponent("Le service de paiement ne répond pas. Réessayez dans quelques minutes.")}`);
+  }
+  redirect(url);
 }
