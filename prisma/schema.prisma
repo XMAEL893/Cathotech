@@ -87,6 +87,7 @@ model Utilisateur {
   services           AffectationService[] @relation("ServicesUtilisateur")
   dossiersMariage    DossierMariage[] @relation("DossiersMariage")
   dossiersFunerailles DossierFunerailles[] @relation("DossiersFunerailles")
+  codesReinit        CodeReinitialisation[]
   creeLe             DateTime        @default(now())
 }
 
@@ -773,4 +774,18 @@ model Bien {
   sorti           Boolean   @default(false) // vendu, donné ou détruit : sorti de l'inventaire
   creeLe          DateTime  @default(now())
   modifieLe       DateTime  @updatedAt
+}
+
+// Code reçu par SMS pour choisir un nouveau mot de passe
+model CodeReinitialisation {
+  id            String      @id @default(cuid())
+  utilisateurId String
+  utilisateur   Utilisateur @relation(fields: [utilisateurId], references: [id], onDelete: Cascade)
+  codeHash      String
+  expireLe      DateTime
+  essais        Int         @default(0)
+  utilise       Boolean     @default(false)
+  creeLe        DateTime    @default(now())
+
+  @@index([utilisateurId, creeLe])
 }

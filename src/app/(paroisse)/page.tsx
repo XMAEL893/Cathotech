@@ -11,7 +11,8 @@ import { Calendrier, Cloche, Coeur, Croix, Horloge, Liste, Livre, Mains, Musique
 
 export const dynamic = "force-dynamic";
 
-export default async function Accueil() {
+export default async function Accueil({ searchParams }: { searchParams: Promise<{ ok?: string }> }) {
+  const { ok } = await searchParams;
   const aujourdhui = jourUtc();
   const dans7 = new Date(aujourdhui.getTime() + 7 * 86400000);
   const [p, u, tours, annonces, activites, evenements] = await Promise.all([
@@ -74,6 +75,7 @@ export default async function Accueil() {
 
   return (
     <main className="page">
+      {ok && <p className="alerte alerte-ok" role="status" style={{ marginBottom: 16 }}>{ok}</p>}
       <section className="hero">
         <div className="pile" style={{ gap: 4 }}>
           <h1>{u ? `Bonjour, ${u.prenoms.split(" ")[0]}` : "Bienvenue"}</h1>

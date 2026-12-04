@@ -25,6 +25,7 @@ export default async function Connexion({ searchParams }: { searchParams: Promis
           </label>
         </FormAuth>
       </section>
+      <p><Link href="/mot-de-passe-oublie">Mot de passe oublié ?</Link></p>
       <p>Pas encore de compte ? <Link href={`/inscription?retour=${encodeURIComponent(retour)}`}>Créer un compte</Link></p>
     </main>
   );
