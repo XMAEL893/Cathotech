@@ -88,6 +88,7 @@ model Utilisateur {
   dossiersMariage    DossierMariage[] @relation("DossiersMariage")
   dossiersFunerailles DossierFunerailles[] @relation("DossiersFunerailles")
   codesReinit        CodeReinitialisation[]
+  versementsMouvement VersementMouvement[] @relation("VersementsMouvement")
   creeLe             DateTime        @default(now())
 }
 
@@ -144,6 +145,10 @@ model Mouvement {
   membres      MembreMouvement[]
   services     AffectationService[]
   cotisation   Int                 @default(0) // cotisation mensuelle indicative, F CFA
+  type         String              @default("Mouvement") // mouvement, association, chorale, groupe de prière…
+  redevance    Int                 @default(0) // montant que le groupe verse chaque mois à la paroisse, F CFA
+  redevanceDepuis String? // premier mois dû, « 2026-12 »
+  versements   VersementMouvement[]
   creeLe       DateTime            @default(now())
 }
 
@@ -788,4 +793,24 @@ model CodeReinitialisation {
   creeLe        DateTime    @default(now())
 
   @@index([utilisateurId, creeLe])
+}
+
+// Versement d'un mouvement ou groupe à la paroisse (contribution mensuelle)
+model VersementMouvement {
+  id                String             @id @default(cuid())
+  numeroRecu        String             @unique
+  mouvementId       String
+  mouvement         Mouvement          @relation(fields: [mouvementId], references: [id], onDelete: Cascade)
+  mois              String[] // mois couverts, ex. ["2026-11", "2026-12"]
+  montant           Int
+  statut            StatutContribution @default(EN_ATTENTE_PAIEMENT)
+  modePaiement      ModePaiement?
+  telephonePaiement String?
+  transactionId     String?            @unique
+  payeLe            DateTime?
+  utilisateurId     String? // responsable qui a payé, ou secrétariat qui a encaissé
+  utilisateur       Utilisateur?       @relation("VersementsMouvement", fields: [utilisateurId], references: [id], onDelete: SetNull)
+  creeLe            DateTime           @default(now())
+
+  @@index([mouvementId, statut])
 }

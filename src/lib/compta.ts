@@ -20,7 +20,7 @@ export type LigneBilan = { rubrique: RubriqueCompta; montant: number; nb: number
 export async function bilanPeriode(debut: Date | null, fin: Date) {
   const plage = debut ? { gte: debut, lt: fin } : { lt: fin };
   const extraitPaye = { payeeLe: plage, statut: { notIn: ["EN_ATTENTE_PAIEMENT", "ANNULE"] as ("EN_ATTENTE_PAIEMENT" | "ANNULE")[] } };
-  const [rubriques, ops, messes, contribs, messesMomo, contribsMomo, extraits, extraitsMomo] = await Promise.all([
+  const [rubriques, ops, messes, contribs, messesMomo, contribsMomo, extraits, extraitsMomo, versements, versementsMomo] = await Promise.all([
     db.rubriqueCompta.findMany({ orderBy: [{ sens: "asc" }, { ordre: "asc" }, { nom: "asc" }] }),
     db.operationCaisse.groupBy({ by: ["rubriqueId"], where: { date: plage }, _sum: { montant: true }, _count: true }),
     db.demandeMesse.aggregate({ where: { payeeLe: plage, statut: { in: [...STATUTS_MESSE_PAYEE] } }, _sum: { montant: true }, _count: true }),
@@ -29,10 +29,13 @@ export async function bilanPeriode(debut: Date | null, fin: Date) {
     db.contribution.aggregate({ where: { payeeLe: plage, statut: "PAYEE", modePaiement: { notIn: ["ESPECES"] } }, _sum: { montant: true } }),
     db.demandeExtrait.aggregate({ where: extraitPaye, _sum: { montant: true }, _count: true }),
     db.demandeExtrait.aggregate({ where: { ...extraitPaye, modePaiement: { notIn: ["ESPECES"] } }, _sum: { montant: true } }),
+    db.versementMouvement.aggregate({ where: { payeLe: plage, statut: "PAYEE" }, _sum: { montant: true }, _count: true }),
+    db.versementMouvement.aggregate({ where: { payeLe: plage, statut: "PAYEE", modePaiement: { notIn: ["ESPECES"] } }, _sum: { montant: true } }),
   ]);
   const auto: Record<string, { montant: number; nb: number }> = {
     MESSES: { montant: messes._sum.montant ?? 0, nb: messes._count },
     EXTRAITS: { montant: extraits._sum.montant ?? 0, nb: extraits._count },
+    REDEVANCES: { montant: versements._sum.montant ?? 0, nb: versements._count },
   };
   for (const c of contribs) auto[c.type] = { montant: c._sum.montant ?? 0, nb: c._count };
 
@@ -53,7 +56,7 @@ export async function bilanPeriode(debut: Date | null, fin: Date) {
   const partDiocese = recettes.map((l) => ({ ...l, du: Math.round((l.montant * l.rubrique.partDiocese) / 100) })).filter((l) => l.rubrique.partDiocese > 0);
   const totalDu = partDiocese.reduce((s, l) => s + l.du, 0);
   const dejaReverse = depenses.filter((l) => l.rubrique.code === "REVERSEMENT_DIOCESE").reduce((s, l) => s + l.montant, 0);
-  const mobileMoney = (messesMomo._sum.montant ?? 0) + (contribsMomo._sum.montant ?? 0) + (extraitsMomo._sum.montant ?? 0);
+  const mobileMoney = (messesMomo._sum.montant ?? 0) + (contribsMomo._sum.montant ?? 0) + (extraitsMomo._sum.montant ?? 0) + (versementsMomo._sum.montant ?? 0);
   return { recettes, depenses, totalRecettes, totalDepenses, solde: totalRecettes - totalDepenses, partDiocese, totalDu, dejaReverse, mobileMoney };
 }
 

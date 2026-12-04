@@ -45,6 +45,7 @@ export default async function LayoutAdmin({ children }: { children: React.ReactN
     { titre: "Finances", liens: [
       { href: "/admin/contributions", libelle: "Dîme et denier du culte" },
       { href: "/admin/campagnes", libelle: "Campagnes de dons" },
+      { href: "/admin/redevances", libelle: "Contributions des mouvements" },
       { href: "/admin/comptabilite", libelle: "Comptabilité" },
     ] },
     { titre: "Biens et salles", liens: [

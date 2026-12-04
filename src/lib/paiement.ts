@@ -68,6 +68,18 @@ export async function demarrerPaiementExtrait(id: string): Promise<string> {
   return lienCinetPay(transactionId, e.montant, `Extrait ${e.reference}`, `/extraits?ref=${e.id}`);
 }
 
+export async function demarrerPaiementVersement(id: string): Promise<string> {
+  const v = await db.versementMouvement.findUniqueOrThrow({ where: { id }, include: { mouvement: true } });
+  const transactionId = `${v.numeroRecu}-${Date.now().toString(36)}`;
+  await db.versementMouvement.update({ where: { id }, data: { transactionId } });
+  if (modeSimulation()) return `/mouvements/${v.mouvementId}/paiement/${v.id}`;
+  return lienCinetPay(transactionId, v.montant, `Contribution ${v.mouvement.nom}`, `/mouvements/${v.mouvementId}?ok=${encodeURIComponent("Paiement en cours de vérification.")}`);
+}
+
+export async function marquerVersementPaye(id: string, mode: ModePaiement | null, telephone?: string) {
+  return db.versementMouvement.update({ where: { id }, data: { statut: "PAYEE", payeLe: new Date(), modePaiement: mode ?? undefined, telephonePaiement: telephone } });
+}
+
 const MODES_CINETPAY: Record<string, ModePaiement> = {
   OM: "ORANGE_MONEY",
   OMCIV2: "ORANGE_MONEY",
@@ -84,7 +96,8 @@ export async function verifierTransaction(transactionId: string) {
   const demande = await db.demandeMesse.findUnique({ where: { transactionId } });
   const contribution = demande ? null : await db.contribution.findUnique({ where: { transactionId } });
   const extrait = demande || contribution ? null : await db.demandeExtrait.findUnique({ where: { transactionId } });
-  const cible = demande ?? contribution ?? extrait;
+  const versement = demande || contribution || extrait ? null : await db.versementMouvement.findUnique({ where: { transactionId } });
+  const cible = demande ?? contribution ?? extrait ?? versement;
   if (!cible || cible.statut !== "EN_ATTENTE_PAIEMENT" || modeSimulation()) return;
 
   const res = await fetch(`${API}/payment/check`, {
@@ -98,6 +111,7 @@ export async function verifierTransaction(transactionId: string) {
   if (demande) await marquerPayee(demande.id, mode);
   else if (contribution) await marquerContributionPayee(contribution.id, mode);
   else if (extrait) await marquerExtraitPaye(extrait.id, mode);
+  else if (versement) await marquerVersementPaye(versement.id, mode);
 }
 
 export async function marquerPayee(demandeId: string, mode: ModePaiement | null, telephone?: string) {

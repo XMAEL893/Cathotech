@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { exigerConnexion } from "@/lib/auth";
 import { peutGererMouvement } from "@/lib/mouvements";
 import { ajouterMembre, enregistrerCotisation, enregistrerReunion, modifierMembre, reglerMouvement } from "@/app/actions/mouvements";
+import { ContributionParoisse } from "@/components/ContributionParoisse";
 import { dateCourte, fcfa, heure, LIBELLE_PAIEMENT, MOIS } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -43,6 +44,8 @@ export default async function GererMouvement({ params, searchParams }: { params:
         <div className="carte tuile"><span className="muted petit">Cotisations {periode}</span><span className="valeur">{fcfa(totalPeriode)}</span></div>
         <div className="carte tuile"><span className="muted petit">Cotisations {annee}</span><span className="valeur">{fcfa(totalAnnee)}</span></div>
       </div>
+
+      <ContributionParoisse mouvementId={m.id} />
 
       {enAttente.length > 0 && (
         <section className="carte">

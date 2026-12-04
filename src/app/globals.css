@@ -251,3 +251,8 @@ tbody tr:hover td { background: #fcfaf6; }
 /* Jauge d'avancement d'une campagne de dons */
 .jauge { height: 12px; border-radius: 999px; background: #eeeae2; overflow: hidden; }
 .jauge span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--or), var(--or-vif)); }
+
+/* Grille des contributions mensuelles des mouvements */
+.pastille-mois { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; font-size: 13px; font-weight: 700; color: var(--gris); }
+.pastille-mois.paye { background: var(--vert-clair); color: var(--vert); }
+.pastille-mois.retard { background: #fbeeec; color: var(--rouge); }
