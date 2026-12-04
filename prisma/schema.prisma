@@ -53,6 +53,8 @@ model Parametres {
   denierEnfant   Int    @default(0) // denier du culte d'un catéchumène, selon sa catégorie (F CFA)
   denierJeune    Int    @default(0)
   denierAdulte   Int    @default(0)
+  derniereSauvegarde DateTime? // dernier téléchargement de la sauvegarde complète
+  rappelSauvegarde   DateTime? // dernier rappel envoyé pour la sauvegarde
   vapidPublic    String? // clés des notifications sur téléphone, créées automatiquement
   vapidPrivate   String?
 }

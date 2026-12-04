@@ -44,6 +44,7 @@ export default async function LayoutAdmin({ children }: { children: React.ReactN
         <NavLien href="/admin/annonces">Annonces et notifications</NavLien>
         <span className="groupe-menu">Réglages</span>
         {aUnRole(u, ["ADMIN", "SECRETARIAT"]) && <NavLien href="/admin/parametres">Paramètres</NavLien>}
+        {aUnRole(u, ["ADMIN", "SECRETARIAT"]) && <NavLien href="/admin/sauvegarde">Sauvegarde des données</NavLien>}
         <NavLien href="/admin/compte">Mon compte</NavLien>
         <NavLien href="/">Voir l&apos;application</NavLien>
         <form action={seDeconnecter}><button type="submit">Se déconnecter</button></form>

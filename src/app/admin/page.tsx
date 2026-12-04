@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { db } from "@/lib/db";
+import { db, getParametres } from "@/lib/db";
 import { aUnRole, ROLES_GESTION, utilisateurCourant } from "@/lib/auth";
 import { classeStatut, dateCourte, dateLongue, fcfa, jourUtc, LIBELLE_STATUT, LIBELLE_TOUR } from "@/lib/format";
 
@@ -21,11 +21,19 @@ export default async function TableauDeBord() {
     db.acteSacrement.count(),
     db.contribution.aggregate({ _sum: { montant: true }, where: { annee: aujourdhui.getUTCFullYear(), statut: "PAYEE" } }),
   ]);
+  const derniere = (await getParametres()).derniereSauvegarde;
+  const sauvegardeEnRetard = !derniere || derniere.getTime() < Date.now() - 7 * 864e5;
   const mois = new Intl.DateTimeFormat("fr-FR", { month: "long" }).format(aujourdhui);
 
   return (
     <>
       <h1>Tableau de bord</h1>
+      {sauvegardeEnRetard && (
+        <p className="alerte alerte-info rangee" style={{ justifyContent: "space-between", marginBottom: 20 }}>
+          <span>{derniere ? "La dernière sauvegarde des données date de plus d'une semaine." : "Aucune sauvegarde des données n'a encore été faite."}</span>
+          <Link href="/admin/sauvegarde" className="btn btn-petit">Faire la sauvegarde</Link>
+        </p>
+      )}
       <div className="grille-tuiles">
         <Link href="/admin/demandes" className="carte tuile" style={{ textDecoration: "none", color: "inherit" }}>
           <span className="muted petit">Messes à valider</span><span className="valeur">{aValider}</span>
