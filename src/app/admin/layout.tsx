@@ -30,6 +30,7 @@ export default async function LayoutAdmin({ children }: { children: React.ReactN
         <NavLien href="/admin/rendez-vous">Rendez-vous</NavLien>
         <span className="groupe-menu">Communauté</span>
         <NavLien href="/admin/paroissiens">Familles et paroissiens</NavLien>
+        <NavLien href="/admin/annuaire">Annuaire des responsables</NavLien>
         <NavLien href="/admin/malades">Malades à visiter</NavLien>
         <NavLien href="/admin/catechese">Catéchèse</NavLien>
         <NavLien href="/admin/mouvements">Mouvements et chorales</NavLien>

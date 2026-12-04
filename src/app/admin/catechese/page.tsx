@@ -36,6 +36,10 @@ export default async function Catechese({ searchParams }: { searchParams: Promis
       <nav className="onglets" aria-label="Année pastorale">
         {listeAnnees.map((a) => <Link key={a} href={`/admin/catechese?annee=${a}`} aria-current={a === annee ? "page" : undefined}>{a}</Link>)}
       </nav>
+      <div className="rangee">
+        <Link className="btn btn-petit" href={`/admin/catechese/liste?annee=${annee}`}>Liste de tous les catéchumènes</Link>
+        <Link className="btn btn-second btn-petit" href={`/admin/catechese/catechistes?annee=${annee}`}>Catéchistes</Link>
+      </div>
       <p className="muted">{groupes.length} groupe(s), {total} inscrit(s). Les parents peuvent inscrire leurs enfants depuis l&apos;application (menu Catéchèse).</p>
       <div className="grille-tuiles">
         {ANNEES_CATE.map((niveau, k) => (
