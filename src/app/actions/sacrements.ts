@@ -124,6 +124,12 @@ export async function enregistrerActe(form: FormData) {
       await db.acteSacrement.update({ where: { id: bapteme.id }, data: { notes: [bapteme.notes, mention].filter(Boolean).join("\n") } });
     }
   }
+  // Acte créé depuis un dossier de mariage ou de funérailles : le dossier est relié et clôturé.
+  const [genre, dossierId] = (txt(form, "lien") ?? "").split(":");
+  if (!id && acteId && dossierId) {
+    if (genre === "mariage") await db.dossierMariage.updateMany({ where: { id: dossierId }, data: { acteId, statut: "CELEBRE" } });
+    if (genre === "funerailles") await db.dossierFunerailles.updateMany({ where: { id: dossierId }, data: { acteId, statut: "CELEBREES" } });
+  }
   revalidatePath("/admin/sacrements");
   redirect(`/admin/sacrements/${acteId}?ok=${encodeURIComponent(id ? "Acte modifié." : "Acte enregistré dans le registre.")}`);
 }

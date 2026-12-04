@@ -5,7 +5,7 @@ import { sacrementParSlug } from "@/lib/format";
 import { FormActe } from "@/components/FormActe";
 import { Message } from "@/components/Message";
 
-export default async function NouvelActe({ searchParams }: { searchParams: Promise<{ registre?: string; erreur?: string; nom?: string; prenoms?: string; dateNaissance?: string }> }) {
+export default async function NouvelActe({ searchParams }: { searchParams: Promise<{ registre?: string; erreur?: string; nom?: string; prenoms?: string; dateNaissance?: string; conjointNom?: string; conjointPrenoms?: string; dateCelebration?: string; celebrant?: string; dateDeces?: string; lien?: string }> }) {
   await exigerRole(ROLES_GESTION);
   const sp = await searchParams;
   const s = sacrementParSlug(sp.registre);
@@ -17,7 +17,7 @@ export default async function NouvelActe({ searchParams }: { searchParams: Promi
       <Message erreur={sp.erreur} />
       <section className="carte" style={{ maxWidth: 820 }}>
         <p className="muted petit">Le numéro est attribué automatiquement (ex. {s.prefixe}-{new Date().getFullYear()}-0001).</p>
-        <FormActe type={s.type} lieuParDefaut={p.nomParoisse.startsWith("[") ? "" : p.nomParoisse} prerempli={{ nom: sp.nom, prenoms: sp.prenoms, dateNaissance: sp.dateNaissance }} />
+        <FormActe type={s.type} lieuParDefaut={p.nomParoisse.startsWith("[") ? "" : p.nomParoisse} prerempli={sp} />
       </section>
     </>
   );

@@ -54,6 +54,7 @@ export default async function Accueil() {
     { href: "/offrandes", libelle: "Dîme et denier", icone: <Coeur taille={24} />, or: true },
     { href: "/priere", libelle: "Intention de prière", icone: <Mains taille={24} /> },
     { href: "/extraits", libelle: "Extrait d'acte", icone: <Liste taille={24} /> },
+    { href: "/mariage", libelle: "Préparer son mariage", icone: <Coeur taille={24} /> },
     { href: "/rendez-vous", libelle: "Voir un prêtre", icone: <Horloge taille={24} /> },
     { href: "/agenda", libelle: "Agenda liturgique", icone: <Calendrier taille={24} /> },
     { href: "/catechese", libelle: "Catéchèse", icone: <Livre taille={24} /> },

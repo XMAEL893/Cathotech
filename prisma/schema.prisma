@@ -53,6 +53,8 @@ model Parametres {
   denierEnfant   Int    @default(0) // denier du culte d'un catéchumène, selon sa catégorie (F CFA)
   denierJeune    Int    @default(0)
   denierAdulte   Int    @default(0)
+  piecesMariage  String[] @default(["Extrait d'acte de naissance de chacun (moins de 3 mois)", "Extrait de baptême de chacun (moins de 6 mois)", "Certificat de confirmation", "Photocopie des pièces d'identité", "Deux photos d'identité de chacun", "Certificat de préparation au mariage", "Pièces d'identité des témoins"])
+  etapesMariage  String[] @default(["Premier entretien avec le prêtre", "Préparation au mariage (sessions)", "Entretien canonique des fiancés", "Publication des bans (3 dimanches)", "Répétition de la célébration"])
   rolesService   String[] @default(["1re lecture", "Psaume", "2e lecture", "Prière universelle", "Servants d'autel", "Chorale", "Quête", "Accueil"])
   tarifExtrait   Int    @default(0) // prix d'un extrait d'acte (par copie), 0 = gratuit
   derniereSauvegarde DateTime? // dernier téléchargement de la sauvegarde complète
@@ -82,6 +84,8 @@ model Utilisateur {
   groupesCatechese   GroupeCatechese[] @relation("CatechistesGroupe")
   demandesExtrait    DemandeExtrait[] @relation("DemandesExtrait")
   services           AffectationService[] @relation("ServicesUtilisateur")
+  dossiersMariage    DossierMariage[] @relation("DossiersMariage")
+  dossiersFunerailles DossierFunerailles[] @relation("DossiersFunerailles")
   creeLe             DateTime        @default(now())
 }
 
@@ -265,6 +269,8 @@ model ActeSacrement {
   acteBapteme     ActeSacrement?  @relation("BaptemeReference", fields: [acteBaptemeId], references: [id], onDelete: SetNull)
   actesSuivants   ActeSacrement[] @relation("BaptemeReference")
   demandesExtrait DemandeExtrait[]
+  dossierMariage  DossierMariage[]
+  dossierFunerailles DossierFunerailles[]
   baptemeDate     DateTime?     @db.Date
   baptemeLieu     String? // paroisse et ville du baptême
   baptemeMinistre String? // prêtre ou diacre qui a baptisé
@@ -670,4 +676,74 @@ model AffectationService {
   rappelEnvoye  Boolean      @default(false)
 
   @@unique([messeId, role])
+}
+
+enum StatutDossierMariage {
+  DEMANDE
+  EN_PREPARATION
+  BANS_PUBLIES
+  PRET
+  CELEBRE
+  ANNULE
+}
+
+// Dossier de mariage : de la demande des fiancés à l'inscription au registre
+model DossierMariage {
+  id              String               @id @default(cuid())
+  reference       String               @unique // ex. MAR-2026-001
+  statut          StatutDossierMariage @default(DEMANDE)
+  nomEpoux        String
+  prenomsEpoux    String
+  telEpoux        String?
+  nomEpouse       String
+  prenomsEpouse   String
+  telEpouse       String?
+  dateSouhaitee   DateTime?            @db.Date
+  heure           String?
+  lieu            String?
+  celebrant       String?
+  piecesRecues    String[]             @default([])
+  etapesFaites    String[]             @default([])
+  bansPubliesLe   DateTime?
+  notes           String? // remarques du secrétariat ou du prêtre (internes)
+  message         String? // message des fiancés à la demande
+  utilisateurId   String?
+  utilisateur     Utilisateur?         @relation("DossiersMariage", fields: [utilisateurId], references: [id], onDelete: SetNull)
+  acteId          String?
+  acte            ActeSacrement?       @relation(fields: [acteId], references: [id], onDelete: SetNull)
+  creeLe          DateTime             @default(now())
+}
+
+enum StatutFunerailles {
+  DEMANDE
+  CONFIRMEES
+  CELEBREES
+  ANNULEES
+}
+
+// Funérailles : demande de la famille, organisation, messes pour le défunt
+model DossierFunerailles {
+  id             String            @id @default(cuid())
+  reference      String            @unique // ex. FUN-2026-001
+  statut         StatutFunerailles @default(DEMANDE)
+  nomDefunt      String
+  prenomsDefunt  String
+  sexe           String?
+  age            Int?
+  dateDeces      DateTime?         @db.Date
+  cebId          String?
+  dateLevee      DateTime? // levée du corps
+  dateCelebration DateTime? // messe ou célébration des funérailles
+  lieu           String?
+  inhumation     String? // cimetière ou village
+  celebrant      String?
+  contactNom     String
+  contactTel     String
+  message        String? // demandes particulières de la famille
+  notes          String? // internes
+  utilisateurId  String?
+  utilisateur    Utilisateur?      @relation("DossiersFunerailles", fields: [utilisateurId], references: [id], onDelete: SetNull)
+  acteId         String?
+  acte           ActeSacrement?    @relation(fields: [acteId], references: [id], onDelete: SetNull)
+  creeLe         DateTime          @default(now())
 }

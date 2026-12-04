@@ -5,7 +5,7 @@ import { dateIso } from "@/lib/format";
 const d = (v?: Date | null) => (v ? dateIso(v) : "");
 
 /** Formulaire d'un acte : les champs affichés dépendent du sacrement. */
-export function FormActe({ type, acte, lieuParDefaut, prerempli }: { type: TypeSacrement; acte?: ActeSacrement | null; lieuParDefaut?: string; prerempli?: { nom?: string; prenoms?: string; dateNaissance?: string } }) {
+export function FormActe({ type, acte, lieuParDefaut, prerempli }: { type: TypeSacrement; acte?: ActeSacrement | null; lieuParDefaut?: string; prerempli?: { nom?: string; prenoms?: string; dateNaissance?: string; conjointNom?: string; conjointPrenoms?: string; dateCelebration?: string; celebrant?: string; dateDeces?: string; lien?: string } }) {
   const mariage = type === "MARIAGE";
   const funerailles = type === "FUNERAILLES";
   const avecParrains = type === "BAPTEME" || type === "CONFIRMATION";
@@ -14,12 +14,13 @@ export function FormActe({ type, acte, lieuParDefaut, prerempli }: { type: TypeS
     <form action={enregistrerActe} className="formulaire">
       {acte && <input type="hidden" name="id" value={acte.id} />}
       <input type="hidden" name="type" value={type} />
+      {!acte && prerempli?.lien && <input type="hidden" name="lien" value={prerempli.lien} />}
 
       <strong>Célébration</strong>
       <div className="form-ligne">
-        <label className="champ">Date<input type="date" name="dateCelebration" defaultValue={d(acte?.dateCelebration)} required /></label>
+        <label className="champ">Date<input type="date" name="dateCelebration" defaultValue={d(acte?.dateCelebration) || prerempli?.dateCelebration || ""} required /></label>
         <label className="champ">Lieu<input name="lieu" defaultValue={acte?.lieu ?? lieuParDefaut ?? ""} placeholder="Église paroissiale" /></label>
-        <label className="champ">Célébrant<input name="celebrant" defaultValue={acte?.celebrant ?? ""} placeholder="Père …" /></label>
+        <label className="champ">Célébrant<input name="celebrant" defaultValue={acte?.celebrant ?? prerempli?.celebrant ?? ""} placeholder="Père …" /></label>
       </div>
 
       <strong>{mariage ? "L'époux" : funerailles ? "Le ou la défunt(e)" : "La personne"}</strong>
@@ -35,7 +36,7 @@ export function FormActe({ type, acte, lieuParDefaut, prerempli }: { type: TypeS
       <div className="form-ligne">
         <label className="champ">Date de naissance<input type="date" name="dateNaissance" defaultValue={d(acte?.dateNaissance) || prerempli?.dateNaissance || ""} /></label>
         <label className="champ">Lieu de naissance<input name="lieuNaissance" defaultValue={acte?.lieuNaissance ?? ""} /></label>
-        {funerailles && <label className="champ">Date du décès<input type="date" name="dateDeces" defaultValue={d(acte?.dateDeces)} /></label>}
+        {funerailles && <label className="champ">Date du décès<input type="date" name="dateDeces" defaultValue={d(acte?.dateDeces) || prerempli?.dateDeces || ""} /></label>}
       </div>
       <div className="form-ligne">
         <label className="champ">{mariage ? "Père de l'époux" : "Père"}<input name="pere" defaultValue={acte?.pere ?? ""} /></label>
@@ -64,8 +65,8 @@ export function FormActe({ type, acte, lieuParDefaut, prerempli }: { type: TypeS
         <>
           <strong>L&apos;épouse</strong>
           <div className="form-ligne">
-            <label className="champ">Nom<input name="conjointNom" defaultValue={acte?.conjointNom ?? ""} required /></label>
-            <label className="champ">Prénoms<input name="conjointPrenoms" defaultValue={acte?.conjointPrenoms ?? ""} required /></label>
+            <label className="champ">Nom<input name="conjointNom" defaultValue={acte?.conjointNom ?? prerempli?.conjointNom ?? ""} required /></label>
+            <label className="champ">Prénoms<input name="conjointPrenoms" defaultValue={acte?.conjointPrenoms ?? prerempli?.conjointPrenoms ?? ""} required /></label>
           </div>
           <div className="form-ligne">
             <label className="champ">Père de l&apos;épouse<input name="conjointPere" defaultValue={acte?.conjointPere ?? ""} /></label>
