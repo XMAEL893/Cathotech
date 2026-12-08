@@ -50,6 +50,7 @@ export default async function LayoutAdmin({ children }: { children: React.ReactN
     ] },
     { titre: "Biens et salles", liens: [
       { href: "/admin/reservations", libelle: "Salles et matériel" },
+      { href: "/admin/locations", libelle: "Magasins et locaux loués" },
       { href: "/admin/inventaire", libelle: "Inventaire des biens" },
     ] },
     { titre: "Réglages", liens: [

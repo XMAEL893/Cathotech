@@ -26,6 +26,7 @@ async function main() {
     { code: "DON", nom: "Dons", ordre: 40 },
     { code: "EXTRAITS", nom: "Extraits d'actes", ordre: 45 },
     { code: "REDEVANCES", nom: "Contributions des mouvements", ordre: 47 },
+    { code: "LOYERS", nom: "Loyers des magasins et locaux", ordre: 48 },
   ];
   const premiereFois = (await db.rubriqueCompta.count()) === 0;
   for (const r of auto) {

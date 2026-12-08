@@ -89,6 +89,7 @@ model Utilisateur {
   dossiersFunerailles DossierFunerailles[] @relation("DossiersFunerailles")
   codesReinit        CodeReinitialisation[]
   versementsMouvement VersementMouvement[] @relation("VersementsMouvement")
+  locations          Location[]      @relation("LocationsLocataire")
   creeLe             DateTime        @default(now())
 }
 
@@ -813,4 +814,55 @@ model VersementMouvement {
   creeLe            DateTime           @default(now())
 
   @@index([mouvementId, statut])
+}
+
+// Local de l'église loué au mois à un particulier (magasin, boutique, logement…)
+model Local {
+  id          String     @id @default(cuid())
+  nom         String     @unique // ex. Magasin n°3
+  description String?
+  emplacement String?
+  loyer       Int        @default(0) // loyer mensuel habituel, F CFA
+  actif       Boolean    @default(true)
+  locations   Location[]
+  creeLe      DateTime   @default(now())
+}
+
+// Contrat de location d'un local à un locataire
+model Location {
+  id            String          @id @default(cuid())
+  localId       String
+  local         Local           @relation(fields: [localId], references: [id], onDelete: Cascade)
+  locataire     String
+  telephone     String?
+  utilisateurId String? // compte du locataire dans l'application (même téléphone)
+  utilisateur   Utilisateur?    @relation("LocationsLocataire", fields: [utilisateurId], references: [id], onDelete: SetNull)
+  activite      String? // commerce exercé
+  loyer         Int // F CFA par mois
+  caution       Int             @default(0)
+  debut         String // premier mois dû, « 2026-12 »
+  fin           String? // dernier mois dû si le locataire est parti
+  notes         String?
+  versements    VersementLoyer[]
+  creeLe        DateTime        @default(now())
+
+  @@index([localId])
+}
+
+model VersementLoyer {
+  id                String             @id @default(cuid())
+  numeroRecu        String             @unique
+  locationId        String
+  location          Location           @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  mois              String[]
+  montant           Int
+  statut            StatutContribution @default(EN_ATTENTE_PAIEMENT)
+  modePaiement      ModePaiement?
+  telephonePaiement String?
+  transactionId     String?            @unique
+  payeLe            DateTime?
+  saisiParId        String?
+  creeLe            DateTime           @default(now())
+
+  @@index([locationId, statut])
 }

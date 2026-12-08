@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getParametres } from "@/lib/db";
+import { db, getParametres } from "@/lib/db";
 import { aUnRole, ROLES_EQUIPE, utilisateurCourant } from "@/lib/auth";
 import { seDeconnecter } from "@/app/actions/auth";
 import { NavLien } from "@/components/NavLien";
@@ -8,6 +8,7 @@ import { Calendrier, Coeur, Croix, Maison, Personne } from "@/components/Icones"
 
 export default async function LayoutParoisse({ children }: { children: React.ReactNode }) {
   const [p, u] = await Promise.all([getParametres(), utilisateurCourant()]);
+  const locataire = u ? (await db.location.count({ where: { OR: [{ utilisateurId: u.id }, { utilisateurId: null, telephone: u.telephone }] } })) > 0 : false;
   return (
     <>
       <header className="entete">
@@ -36,6 +37,7 @@ export default async function LayoutParoisse({ children }: { children: React.Rea
                 <div className="panneau-rubrique">
                   <span className="panneau-titre">Mon compte</span>
                 {u && <Link href="/mes-demandes">Mon espace</Link>}
+                {locataire && <Link href="/loyer">Mon loyer</Link>}
                 {u && (
                   <form action={seDeconnecter}>
                     <button type="submit">Se déconnecter</button>

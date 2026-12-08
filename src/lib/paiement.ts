@@ -80,6 +80,18 @@ export async function marquerVersementPaye(id: string, mode: ModePaiement | null
   return db.versementMouvement.update({ where: { id }, data: { statut: "PAYEE", payeLe: new Date(), modePaiement: mode ?? undefined, telephonePaiement: telephone } });
 }
 
+export async function demarrerPaiementLoyer(id: string): Promise<string> {
+  const v = await db.versementLoyer.findUniqueOrThrow({ where: { id }, include: { location: { include: { local: true } } } });
+  const transactionId = `${v.numeroRecu}-${Date.now().toString(36)}`;
+  await db.versementLoyer.update({ where: { id }, data: { transactionId } });
+  if (modeSimulation()) return `/loyer/paiement/${v.id}`;
+  return lienCinetPay(transactionId, v.montant, `Loyer ${v.location.local.nom}`, `/loyer?ok=${encodeURIComponent("Paiement en cours de vérification.")}`);
+}
+
+export async function marquerLoyerPaye(id: string, mode: ModePaiement | null, telephone?: string) {
+  return db.versementLoyer.update({ where: { id }, data: { statut: "PAYEE", payeLe: new Date(), modePaiement: mode ?? undefined, telephonePaiement: telephone } });
+}
+
 const MODES_CINETPAY: Record<string, ModePaiement> = {
   OM: "ORANGE_MONEY",
   OMCIV2: "ORANGE_MONEY",
@@ -97,7 +109,8 @@ export async function verifierTransaction(transactionId: string) {
   const contribution = demande ? null : await db.contribution.findUnique({ where: { transactionId } });
   const extrait = demande || contribution ? null : await db.demandeExtrait.findUnique({ where: { transactionId } });
   const versement = demande || contribution || extrait ? null : await db.versementMouvement.findUnique({ where: { transactionId } });
-  const cible = demande ?? contribution ?? extrait ?? versement;
+  const loyer = demande || contribution || extrait || versement ? null : await db.versementLoyer.findUnique({ where: { transactionId } });
+  const cible = demande ?? contribution ?? extrait ?? versement ?? loyer;
   if (!cible || cible.statut !== "EN_ATTENTE_PAIEMENT" || modeSimulation()) return;
 
   const res = await fetch(`${API}/payment/check`, {
@@ -112,6 +125,7 @@ export async function verifierTransaction(transactionId: string) {
   else if (contribution) await marquerContributionPayee(contribution.id, mode);
   else if (extrait) await marquerExtraitPaye(extrait.id, mode);
   else if (versement) await marquerVersementPaye(versement.id, mode);
+  else if (loyer) await marquerLoyerPaye(loyer.id, mode);
 }
 
 export async function marquerPayee(demandeId: string, mode: ModePaiement | null, telephone?: string) {
