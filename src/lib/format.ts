@@ -43,6 +43,7 @@ export const LIBELLE_ROLE: Record<Role, string> = {
   RESPONSABLE_MOUVEMENT: "Responsable de mouvement",
   CATECHISTE: "Catéchiste",
   PAROISSIEN: "Paroissien",
+  LOCATAIRE: "Locataire (non paroissien)",
 };
 
 export function classeStatut(s: StatutDemande) {

@@ -5,9 +5,10 @@ import { redirect } from "next/navigation";
 import type { ModePaiement, Role, StatutDemande, TypeTour } from "@prisma/client";
 import { notifierUtilisateur } from "@/lib/notifications";
 import { db } from "@/lib/db";
-import { exigerRole, hacherMotDePasse, normaliserTelephone, ROLES_GESTION } from "@/lib/auth";
+import { exigerRole, exigerRoleReel, hacherMotDePasse, normaliserTelephone, ROLES_GESTION } from "@/lib/auth";
 import { nouvelleReference } from "@/lib/paiement";
 import { dateLongue } from "@/lib/format";
+import { ESPACES } from "@/lib/espaces";
 
 const txt = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const entier = (f: FormData, k: string) => Math.max(0, Math.round(Number(txt(f, k).replace(/\s/g, "")) || 0));
@@ -213,7 +214,7 @@ export async function supprimerMembre(form: FormData) {
 const P = "/admin/parametres";
 
 export async function enregistrerParoisse(form: FormData) {
-  await exigerRole(["ADMIN"]);
+  await exigerRoleReel(["ADMIN"]);
   const jours = (k: string) => form.getAll(k).map(Number).filter((n) => n >= 0 && n <= 6);
   await db.parametres.upsert({
     where: { id: 1 },
@@ -276,15 +277,16 @@ export async function enregistrerMouvement(form: FormData) {
   retour(P, "Mouvement enregistré.");
 }
 
-const ROLES: Role[] = ["ADMIN", "SECRETARIAT", "PRETRE", "RESPONSABLE_CEB", "RESPONSABLE_MOUVEMENT", "CATECHISTE", "PAROISSIEN"];
+const ROLES: Role[] = ["ADMIN", "SECRETARIAT", "PRETRE", "RESPONSABLE_CEB", "RESPONSABLE_MOUVEMENT", "CATECHISTE", "PAROISSIEN", "LOCATAIRE"];
 
 /**
  * Création d'un compte ou changement de ses rôles, par l'administrateur ou le secrétariat.
  * Le secrétariat ne peut ni donner le rôle d'administrateur ni modifier le compte d'un administrateur.
  */
 export async function enregistrerCompte(form: FormData) {
-  const moi = await exigerRole(ROLES_GESTION);
-  const estAdmin = moi.roles.includes("ADMIN");
+  const moi = await exigerRoleReel(ROLES_GESTION);
+  const estAdmin = moi.rolesReels.includes("ADMIN");
+  const espaces = form.getAll("espaces").map(String).filter((e) => ESPACES.includes(e));
   const telephone = normaliserTelephone(txt(form, "telephone"));
   let roles = form.getAll("roles").map(String).filter((r): r is Role => ROLES.includes(r as Role));
   if (!estAdmin) roles = roles.filter((r) => r !== "ADMIN");
@@ -305,6 +307,7 @@ export async function enregistrerCompte(form: FormData) {
       where: { id: existant.id },
       data: {
         roles,
+        espaces,
         cebsGerees: { set: liens.cebsGerees.map((id) => ({ id })) },
         mouvementsGeres: { set: liens.mouvementsGeres.map((id) => ({ id })) },
         groupesCatechese: { set: liens.groupesCatechese.map((id) => ({ id })) },
@@ -323,6 +326,7 @@ export async function enregistrerCompte(form: FormData) {
       prenoms: txt(form, "prenoms"),
       motDePasse: await hacherMotDePasse(mdp),
       roles,
+      espaces,
       cebsGerees: { connect: liens.cebsGerees.map((id) => ({ id })) },
       mouvementsGeres: { connect: liens.mouvementsGeres.map((id) => ({ id })) },
       groupesCatechese: { connect: liens.groupesCatechese.map((id) => ({ id })) },

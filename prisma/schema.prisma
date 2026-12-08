@@ -15,6 +15,7 @@ enum Role {
   RESPONSABLE_MOUVEMENT
   CATECHISTE
   PAROISSIEN
+  LOCATAIRE // locataire d'un magasin ou d'une salle, pas forcément paroissien : il n'a que son écran
 }
 
 enum StatutDemande {
@@ -71,6 +72,7 @@ model Utilisateur {
   nom                String
   prenoms            String
   roles              Role[]          @default([PAROISSIEN])
+  espaces            String[]        @default([]) // pages du secrétariat ouvertes à ce compte (accès limité), ex. « /admin/catechese »
   cebId              String?
   ceb                Ceb?            @relation(fields: [cebId], references: [id], onDelete: SetNull)
   mouvementsGeres    Mouvement[]     @relation("ResponsablesMouvement")

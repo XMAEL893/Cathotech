@@ -3,12 +3,37 @@ import { db, getParametres } from "@/lib/db";
 import { aUnRole, ROLES_EQUIPE, utilisateurCourant } from "@/lib/auth";
 import { seDeconnecter } from "@/app/actions/auth";
 import { NavLien } from "@/components/NavLien";
+import { estExterne } from "@/lib/garde";
 import { RUBRIQUES_PAROISSE } from "@/components/RubriquesParoisse";
 import { Calendrier, Coeur, Croix, Maison, Personne } from "@/components/Icones";
 
 export default async function LayoutParoisse({ children }: { children: React.ReactNode }) {
   const [p, u] = await Promise.all([getParametres(), utilisateurCourant()]);
   const locataire = u ? (await db.location.count({ where: { OR: [{ utilisateurId: u.id }, { utilisateurId: null, telephone: u.telephone }] } })) > 0 : false;
+  if (estExterne(u)) {
+    // Locataire non paroissien : un écran à lui seul, sans l'espace paroissial.
+    return (
+      <>
+        <header className="entete">
+          <div className="entete-int">
+            <Link href="/loyer" className="marque">
+              <Croix />
+              <span>
+                <small>Paroisse</small>
+                <strong>{p.nomParoisse}</strong>
+              </span>
+            </Link>
+            <nav aria-label="Navigation locataire">
+              <Link href="/loyer">Mon loyer</Link>
+              <Link href="/reservations">Réserver une salle</Link>
+              <form action={seDeconnecter}><button type="submit">Se déconnecter</button></form>
+            </nav>
+          </div>
+        </header>
+        {children}
+      </>
+    );
+  }
   return (
     <>
       <header className="entete">
@@ -48,6 +73,7 @@ export default async function LayoutParoisse({ children }: { children: React.Rea
               </div>
             </details>
             {aUnRole(u, ROLES_EQUIPE) && <Link href="/admin" className="cta">Espace secrétariat</Link>}
+            {u?.accesLimite && <Link href="/admin" className="cta">Mon service</Link>}
             {!u && <Link href="/connexion" className="cta">Se connecter</Link>}
           </nav>
         </div>

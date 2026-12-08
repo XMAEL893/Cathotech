@@ -4,7 +4,8 @@ import { db } from "@/lib/db";
 import { exigerConnexion } from "@/lib/auth";
 import { reprendrePaiement } from "@/app/actions/messe";
 import { seDeconnecter } from "@/app/actions/auth";
-import { lierLocationsAuCompte } from "@/lib/loyers";
+import { redirect } from "next/navigation";
+import { estExterne } from "@/lib/garde";
 import { classeStatut, dateLongue, fcfa, LIBELLE_STATUT } from "@/lib/format";
 
 export const metadata = { title: "Mes demandes" };
@@ -17,16 +18,10 @@ export default async function MesDemandes() {
     include: { type: true },
     orderBy: { creeLe: "desc" },
   });
-  const baux = await lierLocationsAuCompte(u);
+  if (estExterne(u)) redirect("/loyer");
   return (
     <main className="page page-etroite">
       <MesResponsabilites u={u} />
-      {baux > 0 && (
-        <Link href="/loyer" className="carte ligne" style={{ textDecoration: "none", color: "inherit" }}>
-          <span style={{ fontWeight: 600 }}>Mon loyer</span>
-          <span className="muted petit">Payer mon loyer · mes reçus →</span>
-        </Link>
-      )}
       <h1>Mes demandes de messe</h1>
       <Link href="/messe" className="btn">Nouvelle demande</Link>
       {demandes.length === 0 && <p className="muted">Vous n&apos;avez encore fait aucune demande.</p>}

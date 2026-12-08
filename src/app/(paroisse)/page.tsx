@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+import { estExterne } from "@/lib/garde";
 import Link from "next/link";
 import { BoutonNotifications } from "@/components/BoutonNotifications";
 import { MesResponsabilites } from "@/components/MesResponsabilites";
@@ -36,6 +38,7 @@ export default async function Accueil({ searchParams }: { searchParams: Promise<
     }),
     db.evenement.findMany({ where: { debut: { gte: aujourdhui, lt: dans7 } }, orderBy: { debut: "asc" }, take: 5 }),
   ]);
+  if (estExterne(u)) redirect("/loyer");
   const campagnes = await campagnesAvecTotaux({ active: true });
   const liturgie = jourLiturgique(aujourdhui);
   const mesDemandes = u
@@ -82,6 +85,8 @@ export default async function Accueil({ searchParams }: { searchParams: Promise<
         )}
       </section>
 
+      <MesResponsabilites u={u} />
+
       <div className="rubriques-services">
         {RUBRIQUES_PAROISSE.map((r) => (
           <section key={r.titre} aria-label={r.titre}>
@@ -97,8 +102,6 @@ export default async function Accueil({ searchParams }: { searchParams: Promise<
           </section>
         ))}
       </div>
-
-      <MesResponsabilites u={u} />
 
       {campagnes.slice(0, 2).map((c) => (
         <section className="carte pile" key={c.id} style={{ marginBottom: 18 }}>

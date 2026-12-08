@@ -1,10 +1,11 @@
 import "server-only";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { SignJWT, jwtVerify } from "jose";
 import bcrypt from "bcryptjs";
 import type { Role } from "@prisma/client";
 import { db } from "./db";
+import { cheminDansEspaces } from "./espaces";
 
 const COOKIE = "cathotech_session";
 const DUREE_SECONDES = 60 * 60 * 24 * 30; // 30 jours
@@ -52,11 +53,21 @@ export async function utilisateurCourant() {
   try {
     const { payload } = await jwtVerify(token, secret());
     if (!payload.sub) return null;
-    return db.utilisateur.findUnique({
+    const u = await db.utilisateur.findUnique({
       where: { id: payload.sub },
-      select: { id: true, nom: true, prenoms: true, telephone: true, roles: true, cebId: true },
+      select: { id: true, nom: true, prenoms: true, telephone: true, roles: true, cebId: true, espaces: true },
     });
-  } catch {
+    if (!u) return null;
+    const rolesReels = u.roles;
+    // Accès limité : sur ses propres pages du secrétariat, le compte agit comme le secrétariat ; ailleurs, comme avant.
+    const accesLimite = u.espaces.length > 0 && !rolesReels.some((r) => ROLES_EQUIPE.includes(r));
+    if (accesLimite) {
+      const chemin = (await headers()).get("x-chemin");
+      if (chemin && cheminDansEspaces(u.espaces, chemin)) return { ...u, rolesReels, accesLimite, roles: [...rolesReels, "SECRETARIAT" as Role] };
+    }
+    return { ...u, rolesReels, accesLimite };
+  } catch (e) {
+    if (e && typeof e === "object" && "digest" in e) throw e;
     return null;
   }
 }
@@ -73,6 +84,13 @@ export function aUnRole(u: Utilisateur | null, roles: Role[]) {
 export async function exigerConnexion(retour = "/") {
   const u = await utilisateurCourant();
   if (!u) redirect(`/connexion?retour=${encodeURIComponent(retour)}`);
+  return u;
+}
+
+/** Pour les réglages sensibles (comptes, paroisse) : le rôle réel, jamais celui d'un accès limité. */
+export async function exigerRoleReel(roles: Role[]) {
+  const u = await exigerConnexion("/admin");
+  if (!u.rolesReels.some((r) => roles.includes(r))) redirect("/");
   return u;
 }
 

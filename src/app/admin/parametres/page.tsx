@@ -5,8 +5,9 @@ import { fcfa, JOURS, LIBELLE_ROLE } from "@/lib/format";
 import { anneePastorale } from "@/lib/catechese";
 import { Message } from "@/components/Message";
 import type { Role } from "@prisma/client";
+import { libelleEspace, RUBRIQUES_ADMIN } from "@/lib/espaces";
 
-const ROLES: Role[] = ["ADMIN", "SECRETARIAT", "PRETRE", "RESPONSABLE_CEB", "RESPONSABLE_MOUVEMENT", "CATECHISTE", "PAROISSIEN"];
+const ROLES: Role[] = ["ADMIN", "SECRETARIAT", "PRETRE", "RESPONSABLE_CEB", "RESPONSABLE_MOUVEMENT", "CATECHISTE", "PAROISSIEN", "LOCATAIRE"];
 const ORDRE_JOURS = [1, 2, 3, 4, 5, 6, 0];
 
 export default async function Parametres({ searchParams }: { searchParams: Promise<{ ok?: string; erreur?: string; compte?: string; tel?: string }> }) {
@@ -18,7 +19,7 @@ export default async function Parametres({ searchParams }: { searchParams: Promi
     db.ceb.findMany({ orderBy: { nom: "asc" }, include: { responsables: true, _count: { select: { familles: true } } } }),
     db.typeOffrande.findMany({ orderBy: [{ ordre: "asc" }, { montant: "asc" }] }),
     db.mouvement.findMany({ orderBy: { nom: "asc" } }),
-    db.utilisateur.findMany({ where: { NOT: { roles: { equals: ["PAROISSIEN"] } } }, include: { cebsGerees: true, mouvementsGeres: true, groupesCatechese: true }, orderBy: { nom: "asc" } }),
+    db.utilisateur.findMany({ where: { OR: [{ NOT: { roles: { equals: ["PAROISSIEN"] } } }, { NOT: { espaces: { isEmpty: true } } }] }, include: { cebsGerees: true, mouvementsGeres: true, groupesCatechese: true }, orderBy: { nom: "asc" } }),
     db.groupeCatechese.findMany({ where: { actif: true, anneePastorale: { gte: anneePastorale() } }, orderBy: [{ anneePastorale: "asc" }, { nom: "asc" }] }),
   ]);
   const rolesProposes = ROLES.filter((r) => admin || r !== "ADMIN");
@@ -153,7 +154,7 @@ export default async function Parametres({ searchParams }: { searchParams: Promi
               <div className="ligne" key={e.id}>
                 <div className="pile">
                   <span style={{ fontWeight: 500 }}>{e.prenoms} {e.nom} · {e.telephone}</span>
-                  <span className="muted petit">{e.roles.map((r) => LIBELLE_ROLE[r]).join(", ")}{[...e.cebsGerees, ...e.mouvementsGeres, ...e.groupesCatechese].length ? ` (${[...e.cebsGerees, ...e.mouvementsGeres, ...e.groupesCatechese].map((c) => c.nom).join(", ")})` : ""}</span>
+                  <span className="muted petit">{e.espaces.length > 0 && !e.roles.some((r) => r === "ADMIN" || r === "SECRETARIAT" || r === "PRETRE") ? `Accès limité : ${e.espaces.map(libelleEspace).join(", ")} · ` : ""}{e.roles.map((r) => LIBELLE_ROLE[r]).join(", ")}{[...e.cebsGerees, ...e.mouvementsGeres, ...e.groupesCatechese].length ? ` (${[...e.cebsGerees, ...e.mouvementsGeres, ...e.groupesCatechese].map((c) => c.nom).join(", ")})` : ""}</span>
                 </div>
                 {(admin || !e.roles.includes("ADMIN")) && <a className="btn btn-petit btn-second" href={`/admin/parametres?compte=${e.id}#compte`}>Modifier</a>}
               </div>
@@ -180,6 +181,27 @@ export default async function Parametres({ searchParams }: { searchParams: Promi
                       <input type="checkbox" name="roles" value={r} defaultChecked={choisi ? choisi.roles.includes(r) : r === "PAROISSIEN"} />{LIBELLE_ROLE[r]}
                     </label>
                   ))}
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>Écran dédié dans l&apos;espace secrétariat (accès limité)</legend>
+                <p className="muted petit" style={{ marginTop: 0 }}>Pour une personne qui ne s&apos;occupe que d&apos;un service (ex. le bureau de la catéchèse, la trésorerie) : cochez ses pages. Elle ne verra que celles-ci, et pourra y travailler comme le secrétariat. Inutile pour l&apos;administrateur, le secrétariat et les prêtres, qui voient déjà tout.</p>
+                <div className="pile" style={{ gap: 8 }}>
+                  {RUBRIQUES_ADMIN.map((r) => {
+                    const liens = r.liens.filter((l) => l.href !== "/admin");
+                    return liens.length ? (
+                      <div key={r.titre}>
+                        <div className="petit muted" style={{ fontWeight: 600, marginBottom: 4 }}>{r.titre}</div>
+                        <div className="rangee" style={{ gap: 6 }}>
+                          {liens.map((l) => (
+                            <label className="choix" key={l.href} style={{ minHeight: 40, padding: "0 10px", fontSize: 14 }}>
+                              <input type="checkbox" name="espaces" value={l.href} defaultChecked={choisi?.espaces.includes(l.href) ?? false} />{l.libelle}
+                            </label>
+                          ))}
+                        </div>
+                      </div>
+                    ) : null;
+                  })}
                 </div>
               </fieldset>
               <label className="champ">Responsable des CEB (facultatif)

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { exigerConnexion } from "@/lib/auth";
+import { estExterne } from "@/lib/garde";
 import { payerLoyer } from "@/app/actions/loyers";
 import { lierLocationsAuCompte, moisPayablesLoyer, situationLocations } from "@/lib/loyers";
 import { libelleMois } from "@/lib/redevances";
@@ -17,8 +18,9 @@ export default async function MonLoyer({ searchParams }: { searchParams: Promise
   const recents = await db.versementLoyer.findMany({ where: { statut: "PAYEE", location: { utilisateurId: u.id } }, include: { location: { include: { local: true } } }, orderBy: { payeLe: "desc" }, take: 10 });
   return (
     <main className="page page-etroite">
-      <Link href="/mes-demandes">← Mon espace</Link>
+      {!estExterne(u) && <Link href="/mes-demandes">← Mon espace</Link>}
       <h1>Mon loyer</h1>
+      {estExterne(u) && <p className="muted" style={{ marginTop: 0 }}>Bonjour {u.prenoms || u.nom}. Retrouvez ici vos loyers, payez par Mobile Money et gardez vos reçus.</p>}
       {sp.ok && <p className="alerte alerte-ok" role="status">{sp.ok}</p>}
       {sp.erreur && <p className="alerte alerte-erreur" role="alert">{sp.erreur}</p>}
       {locations.length === 0 && (

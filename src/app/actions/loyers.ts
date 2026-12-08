@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { ModePaiement } from "@prisma/client";
 import { db } from "@/lib/db";
-import { exigerConnexion, exigerRole, normaliserTelephone, ROLES_GESTION } from "@/lib/auth";
+import { exigerConnexion, exigerRole, hacherMotDePasse, normaliserTelephone, ROLES_GESTION } from "@/lib/auth";
 import { demarrerPaiementLoyer, marquerLoyerPaye, modeSimulation } from "@/lib/paiement";
 import { moisPayablesLoyer, nouveauNumeroLoyer, situationLocations } from "@/lib/loyers";
 import { cleMois, libelleMois } from "@/lib/redevances";
@@ -57,6 +57,25 @@ export async function nouvelleLocation(form: FormData) {
     },
   });
   fin(`${local.nom} loué à ${locataire} à partir de ${libelleMois(debut)}.${compte ? " Le locataire a un compte : il verra ses loyers dans l'application." : ""}`, false, local.id);
+}
+
+/** Ouvre au locataire son propre écran (loyers, reçus, paiement), même s'il n'est pas paroissien. */
+export async function creerAccesLocataire(form: FormData) {
+  await exigerRole(ROLES_GESTION);
+  const l = await db.location.findUnique({ where: { id: txt(form, "id") } });
+  if (!l) fin("Location introuvable.", true);
+  const telephone = normaliserTelephone(txt(form, "telephone") || l.telephone || "");
+  if (telephone.replace(/\D/g, "").length < 8) fin("Indiquez le numéro de téléphone du locataire.", true, l.localId);
+  const existant = await db.utilisateur.findUnique({ where: { telephone } });
+  if (existant) {
+    await db.location.update({ where: { id: l.id }, data: { telephone, utilisateurId: existant.id } });
+    fin(`${l.locataire} avait déjà un compte avec le ${telephone} : il voit maintenant ses loyers.`, false, l.localId);
+  }
+  const mdp = txt(form, "motDePasse");
+  if (mdp.length < 6) fin("Choisissez un mot de passe d'au moins 6 caractères à donner au locataire.", true, l.localId);
+  const u = await db.utilisateur.create({ data: { telephone, nom: l.locataire, prenoms: "", motDePasse: await hacherMotDePasse(mdp), roles: ["LOCATAIRE"] } });
+  await db.location.update({ where: { id: l.id }, data: { telephone, utilisateurId: u.id } });
+  fin(`Accès créé pour ${l.locataire} : il se connecte avec le ${telephone} et le mot de passe que vous lui avez choisi. Il ne verra que son loyer.`, false, l.localId);
 }
 
 export async function modifierLocation(form: FormData) {

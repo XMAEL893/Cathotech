@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { aUnRole, ROLES_GESTION, utilisateurCourant } from "@/lib/auth";
-import { encaisserLoyer, enregistrerLocal, modifierLocation, nouvelleLocation } from "@/app/actions/loyers";
+import { creerAccesLocataire, encaisserLoyer, enregistrerLocal, modifierLocation, nouvelleLocation } from "@/app/actions/loyers";
 import { moisPayablesLoyer, situationLocations } from "@/lib/loyers";
 import { cleMois, libelleMois } from "@/lib/redevances";
 import { dateCourte, fcfa, LIBELLE_PAIEMENT } from "@/lib/format";
@@ -79,7 +79,20 @@ export default async function Locations({ searchParams }: { searchParams: Promis
                     })}
                   </div>
                   {actuelle.montantRetard > 0 && <p style={{ margin: 0, color: "var(--rouge)" }}>Reste à payer : <strong>{fcfa(actuelle.montantRetard)}</strong> ({actuelle.retard.map(libelleMois).join(", ")})</p>}
-                  {!actuelle.utilisateurId && <p className="muted petit" style={{ margin: 0 }}>Le locataire n&apos;a pas de compte dans l&apos;application : s&apos;il en crée un avec le numéro {actuelle.telephone ?? "indiqué ici"}, il pourra payer par Mobile Money.</p>}
+                  {!actuelle.utilisateurId && gestion && (
+                    <details>
+                      <summary className="petit" style={{ cursor: "pointer" }}>Donner au locataire son écran dans l&apos;application</summary>
+                      <form action={creerAccesLocataire} className="formulaire" style={{ marginTop: 8 }}>
+                        <p className="muted petit" style={{ margin: 0 }}>Même s&apos;il n&apos;est pas paroissien, il pourra voir ses loyers, payer par Mobile Money et garder ses reçus. Il ne verra rien d&apos;autre de l&apos;application.</p>
+                        <input type="hidden" name="id" value={actuelle.id} />
+                        <div className="form-ligne">
+                          <label className="champ">Téléphone<input name="telephone" type="tel" defaultValue={actuelle.telephone ?? ""} required /></label>
+                          <label className="champ">Mot de passe à lui donner<input name="motDePasse" type="text" autoComplete="off" /></label>
+                        </div>
+                        <button className="btn btn-second" type="submit" style={{ alignSelf: "flex-start" }}>Créer son accès</button>
+                      </form>
+                    </details>
+                  )}
 
                   {gestion && (
                     <details>
