@@ -3,6 +3,7 @@ import { getParametres } from "@/lib/db";
 import { bilanPeriode, bornesMois, soldeAu, type LigneBilan } from "@/lib/compta";
 import { dateLongue, fcfa, MOIS } from "@/lib/format";
 import { BoutonImprimer } from "@/components/BoutonImprimer";
+import { ChoixPeriode } from "@/components/ChoixPeriode";
 
 export const metadata = { title: "Rapport financier mensuel" };
 
@@ -39,6 +40,7 @@ export default async function Rapport({ searchParams }: { searchParams: Promise<
     <>
       <div className="rangee sans-impression" style={{ justifyContent: "space-between" }}>
         <Link className="btn btn-second btn-petit" href={`/admin/comptabilite?annee=${annee}&mois=${mois}`}>← Retour à la comptabilité</Link>
+        <ChoixPeriode mode="mois" valeur={`${annee}-${String(mois).padStart(2, "0")}`} motif="/admin/comptabilite/rapport?annee={a}&mois={m}" />
         <BoutonImprimer libelle="Imprimer ou enregistrer en PDF" />
       </div>
       <article className="carte extrait" style={{ maxWidth: 820 }}>

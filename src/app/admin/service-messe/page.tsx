@@ -4,6 +4,7 @@ import { creerMesses, copierSemaine, enregistrerAffectations, enregistrerRolesSe
 import { libelleMesse, lundiDe } from "@/lib/service";
 import { BoutonImprimer } from "@/components/BoutonImprimer";
 import { Message } from "@/components/Message";
+import { ChoixPeriode } from "@/components/ChoixPeriode";
 
 export const metadata = { title: "Service de messe" };
 
@@ -33,7 +34,7 @@ export default async function ServiceMesse({ searchParams }: { searchParams: Pro
       <div className="sans-impression"><Message ok={sp.ok} erreur={sp.erreur} /></div>
       <div className="rangee sans-impression" style={{ justifyContent: "space-between", margin: "12px 0 16px" }}>
         <Link className="btn btn-petit btn-second" href={`/admin/service-messe?semaine=${iso(precedent)}`}>← Semaine précédente</Link>
-        <strong>Semaine du {jourCourt(lundi)} au {jourCourt(dimanche)}</strong>
+        <ChoixPeriode mode="semaine" valeur={semaine} motif="/admin/service-messe?semaine={d}" libelle={`Semaine du ${jourCourt(lundi)} au ${jourCourt(dimanche)}`} />
         <Link className="btn btn-petit btn-second" href={`/admin/service-messe?semaine=${iso(suivant)}`}>Semaine suivante →</Link>
       </div>
 

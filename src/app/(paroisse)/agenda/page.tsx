@@ -2,6 +2,7 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { COULEURS, jourLiturgique, LIBELLE_TEMPS, lienLectures, moisLiturgique } from "@/lib/liturgie";
 import { heure, jourUtc, LIBELLE_CATEGORIE, MOIS } from "@/lib/format";
+import { ChoixPeriode } from "@/components/ChoixPeriode";
 
 export const metadata = { title: "Agenda et calendrier liturgique" };
 export const dynamic = "force-dynamic";
@@ -58,7 +59,7 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
 
       <div className="rangee" style={{ justifyContent: "space-between" }}>
         <Link className="btn btn-second btn-petit" href={`/agenda?mois=${voisin(-1)}`}>← {MOIS[(m + 10) % 12]}</Link>
-        <strong style={{ fontSize: 18 }}>{MOIS[m - 1]} {a}</strong>
+        <ChoixPeriode mode="mois" valeur={`${a}-${String(m).padStart(2, "0")}`} motif={`/agenda?mois={a}-{mm}${toutAfficher ? "&tout=1" : ""}`} />
         <Link className="btn btn-second btn-petit" href={`/agenda?mois=${voisin(1)}`}>{MOIS[m % 12]} →</Link>
       </div>
       <div className="rangee petit">

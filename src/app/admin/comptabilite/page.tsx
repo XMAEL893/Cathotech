@@ -6,6 +6,7 @@ import { ajouterOperation, supprimerOperation } from "@/app/actions/compta";
 import { bilanPeriode, bornesMois, MODES_CAISSE, soldeAu, type LigneBilan } from "@/lib/compta";
 import { dateCourte, dateIso, fcfa, MOIS } from "@/lib/format";
 import { Message } from "@/components/Message";
+import { ChoixPeriode } from "@/components/ChoixPeriode";
 
 export const metadata = { title: "Comptabilité" };
 
@@ -79,6 +80,7 @@ export default async function Comptabilite({ searchParams }: { searchParams: Pro
       <div className="rangee" style={{ justifyContent: "space-between" }}>
         <div className="rangee">
           <Link className="btn btn-second btn-petit" href={`/admin/comptabilite?annee=${prec.annee}&mois=${prec.mois}`}>← {MOIS[prec.mois - 1]}</Link>
+          <ChoixPeriode mode="mois" valeur={`${annee}-${String(mois).padStart(2, "0")}`} motif="/admin/comptabilite?annee={a}&mois={m}" />
           <Link className="btn btn-second btn-petit" href={`/admin/comptabilite?annee=${suiv.annee}&mois=${suiv.mois}`}>{MOIS[suiv.mois - 1]} →</Link>
         </div>
         <div className="rangee">

@@ -3,6 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { aUnRole, ROLES_GESTION, utilisateurCourant } from "@/lib/auth";
 import { dateNumerique, SACREMENTS, sacrementParSlug } from "@/lib/format";
+import { ChoixPeriode } from "@/components/ChoixPeriode";
 
 export const metadata = { title: "Registres des sacrements" };
 
@@ -43,9 +44,16 @@ export default async function Registres({ searchParams }: { searchParams: Promis
         <form className="form-ligne" style={{ flex: "1 1 520px", maxWidth: 720 }}>
           <input type="hidden" name="registre" value={s.slug} />
           <label className="champ">Rechercher<input name="q" defaultValue={q} placeholder="Nom, prénom, numéro, parents" /></label>
-          <label className="champ" style={{ flex: "0 1 120px" }}>Année<input name="annee" inputMode="numeric" defaultValue={annee ?? ""} placeholder="2026" /></label>
+          {annee && <input type="hidden" name="annee" value={annee} />}
           <button className="btn btn-second" type="submit">Chercher</button>
         </form>
+        <ChoixPeriode
+          mode="annee"
+          valeur={annee ? String(annee) : ""}
+          libelle={annee ? `Année ${annee}` : "Toutes les années"}
+          motif={`/admin/sacrements?registre=${s.slug}${q ? `&q=${encodeURIComponent(q)}` : ""}&annee={a}`}
+          effacer={annee ? `/admin/sacrements?registre=${s.slug}${q ? `&q=${encodeURIComponent(q)}` : ""}` : undefined}
+        />
         {aUnRole(u, ROLES_GESTION) && <Link className="btn" href={`/admin/sacrements/nouveau?registre=${s.slug}`}>+ Nouvel acte de {s.libelle.toLowerCase()}</Link>}
       </div>
       <div className="tableau-boite">

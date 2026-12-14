@@ -5,6 +5,7 @@ import { aUnRole, ROLES_GESTION, utilisateurCourant } from "@/lib/auth";
 import { annulerContribution, saisirContribution } from "@/app/actions/offrandes";
 import { dateCourte, fcfa, LIBELLE_CONTRIBUTION, LIBELLE_PAIEMENT, MOIS } from "@/lib/format";
 import { Message } from "@/components/Message";
+import { ChoixPeriode } from "@/components/ChoixPeriode";
 
 export const metadata = { title: "Dîme et denier du culte" };
 
@@ -41,6 +42,7 @@ export default async function Contributions({ searchParams }: { searchParams: Pr
       <Message ok={sp.ok} erreur={sp.erreur} />
       <div className="rangee">
         <Link className="btn btn-second btn-petit" href={lien({ annee: String(annee - 1) })}>← {annee - 1}</Link>
+        <ChoixPeriode mode="annee" valeur={String(annee)} motif={lien({ annee: "ANNEE" }).replace("ANNEE", "{a}")} anneeMax={anneeCourante + 1} />
         {annee < anneeCourante + 1 && <Link className="btn btn-second btn-petit" href={lien({ annee: String(annee + 1) })}>{annee + 1} →</Link>}
       </div>
       <div className="grille-tuiles">
