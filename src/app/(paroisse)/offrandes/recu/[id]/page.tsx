@@ -5,7 +5,7 @@ import { aUnRole, exigerConnexion, ROLES_EQUIPE } from "@/lib/auth";
 import { verifierTransaction } from "@/lib/paiement";
 import { dateNumerique, fcfa, LIBELLE_CONTRIBUTION, LIBELLE_PAIEMENT } from "@/lib/format";
 import { BoutonImprimer } from "@/components/BoutonImprimer";
-import { Croix } from "@/components/Icones";
+import { DocumentOfficiel } from "@/components/DocumentOfficiel";
 
 export const metadata = { title: "Reçu" };
 export const dynamic = "force-dynamic";
@@ -31,22 +31,25 @@ export default async function Recu({ params }: { params: Promise<{ id: string }>
     );
   }
   return (
-    <main className="page page-etroite">
+    <main className="page" style={{ maxWidth: 860 }}>
       <p className="alerte alerte-ok sans-impression" role="status">Merci pour votre générosité. Que Dieu vous bénisse.</p>
-      <article className="carte extrait">
-        <div className="rangee" style={{ gap: 12 }}>
-          <Croix />
-          <div className="pile"><span className="muted petit">Paroisse</span><strong>{p.nomParoisse}</strong></div>
-        </div>
-        <h1 style={{ fontSize: 22 }}>Reçu n° {c.numeroRecu}</h1>
-        <div>
-          <div className="ligne"><span className="muted">Reçu de</span><strong>{c.nomDonateur}</strong></div>
-          <div className="ligne"><span className="muted">Objet</span><span>{c.campagne ? `Don · ${c.campagne.titre}` : <>{LIBELLE_CONTRIBUTION[c.type]}{c.periode && c.type === "DIME" ? ` · ${c.periode}` : ""} {c.annee}</>}</span></div>
-          <div className="ligne"><span className="muted">Montant</span><strong>{fcfa(c.montant)}</strong></div>
-          <div className="ligne"><span className="muted">Payé par</span><span>{c.modePaiement ? LIBELLE_PAIEMENT[c.modePaiement] : "—"}</span></div>
-          <div className="ligne"><span className="muted">Date</span><span>{dateNumerique(c.payeeLe ?? c.creeLe)}</span></div>
-        </div>
-      </article>
+      <DocumentOfficiel
+        format="recu"
+        paroisse={p.nomParoisse}
+        diocese={p.nomDiocese}
+        titre="Reçu"
+        numero={c.numeroRecu}
+        lignes={[
+          ["Reçu de", c.nomDonateur],
+          ["Objet", c.campagne ? `Don · ${c.campagne.titre}` : `${LIBELLE_CONTRIBUTION[c.type]}${c.periode && c.type === "DIME" ? ` · ${c.periode}` : ""} ${c.annee}`],
+          ["Montant", fcfa(c.montant)],
+          ["Payé par", c.modePaiement ? LIBELLE_PAIEMENT[c.modePaiement] : "—"],
+          ["Date du paiement", dateNumerique(c.payeeLe ?? c.creeLe)],
+        ]}
+        mention="Merci pour votre générosité. Que Dieu vous bénisse."
+        signataire="Pour la paroisse"
+        dateDelivrance={c.payeeLe ?? c.creeLe}
+      />
       <div className="rangee sans-impression">
         <BoutonImprimer libelle="Imprimer le reçu" />
         <Link href={equipe ? "/admin/contributions" : "/offrandes"} className="btn btn-second">Retour</Link>
