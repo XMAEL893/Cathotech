@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import type { ModePaiement } from "@prisma/client";
 import { db } from "@/lib/db";
 import { exigerConnexion } from "@/lib/auth";
-import { peutGererMouvement } from "@/lib/mouvements";
+import { estResponsableMouvement, peutGererMouvement } from "@/lib/mouvements";
 
 const txt = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 function fin(mouvementId: string, msg: string, erreur = false): never {
@@ -46,7 +46,8 @@ const MODES: ModePaiement[] = ["ESPECES", "ORANGE_MONEY", "MTN_MOMO", "MOOV_MONE
 
 export async function enregistrerCotisation(form: FormData) {
   const mouvementId = txt(form, "mouvementId");
-  await exigerGestion(mouvementId);
+  const u = await exigerGestion(mouvementId);
+  if (!(await estResponsableMouvement(u, mouvementId))) fin(mouvementId, "Seul le responsable du mouvement gère les cotisations.", true);
   const montant = Math.round(Number(txt(form, "montant").replace(/\s/g, "")) || 0);
   const membre = await db.membreMouvement.findFirst({ where: { id: txt(form, "membreId"), mouvementId } });
   const mode = (MODES.includes(txt(form, "mode") as ModePaiement) ? txt(form, "mode") : "ESPECES") as ModePaiement;
@@ -73,13 +74,50 @@ export async function enregistrerReunion(form: FormData) {
   fin(mouvementId, "Réunion ajoutée au programme.");
 }
 
-export async function reglerMouvement(form: FormData) {
+/** Jours de rencontre habituels : un ou plusieurs jours de la semaine, à une heure fixe. */
+export async function ajouterRencontres(form: FormData) {
   const mouvementId = txt(form, "mouvementId");
   await exigerGestion(mouvementId);
-  await db.mouvement.update({
-    where: { id: mouvementId },
-    data: { description: txt(form, "description") || null, cotisation: Math.round(Number(txt(form, "cotisation").replace(/\s/g, "")) || 0) },
+  const jours = form.getAll("jour").map(Number).filter((j) => Number.isInteger(j) && j >= 0 && j <= 6);
+  const heure = txt(form, "heure");
+  const semaine = Number(txt(form, "semaine")) || null;
+  if (!jours.length || !/^\d{2}:\d{2}$/.test(heure) || !txt(form, "titre")) fin(mouvementId, "Cochez au moins un jour et indiquez l'heure et l'objet de la rencontre.", true);
+  await db.rencontreMouvement.createMany({
+    data: jours.map((jour) => ({ mouvementId, jour, heure, semaine: semaine && semaine >= 1 && semaine <= 5 ? semaine : null, titre: txt(form, "titre"), lieu: txt(form, "lieu") || null })),
   });
+  fin(mouvementId, jours.length > 1 ? "Jours de rencontre ajoutés." : "Jour de rencontre ajouté.");
+}
+
+export async function supprimerRencontre(form: FormData) {
+  const mouvementId = txt(form, "mouvementId");
+  await exigerGestion(mouvementId);
+  await db.rencontreMouvement.deleteMany({ where: { id: txt(form, "id"), mouvementId } });
+  fin(mouvementId, "Jour de rencontre retiré.");
+}
+
+/** Compte rendu d'une rencontre habituelle passée : elle devient une activité datée, sans saisir de date. */
+export async function noterRencontre(form: FormData) {
+  const mouvementId = txt(form, "mouvementId");
+  await exigerGestion(mouvementId);
+  const r = await db.rencontreMouvement.findFirst({ where: { id: txt(form, "rencontreId"), mouvementId } });
+  const date = new Date(Number(txt(form, "date")));
+  if (!r || isNaN(date.getTime())) fin(mouvementId, "Rencontre introuvable.", true);
+  const nb = txt(form, "nbPresents");
+  const data = { compteRendu: txt(form, "compteRendu") || null, nbPresents: nb ? Number(nb) : null };
+  const deja = await db.activiteMouvement.findFirst({ where: { mouvementId, date } });
+  if (deja) await db.activiteMouvement.update({ where: { id: deja.id }, data });
+  else await db.activiteMouvement.create({ data: { mouvementId, date, titre: r.titre, lieu: r.lieu, ...data } });
+  fin(mouvementId, "Compte rendu enregistré.");
+}
+
+export async function reglerMouvement(form: FormData) {
+  const mouvementId = txt(form, "mouvementId");
+  const u = await exigerGestion(mouvementId);
+  // La cotisation interne ne se règle que par le responsable : le champ n'est pas proposé au secrétariat.
+  const cotisation = form.has("cotisation") && (await estResponsableMouvement(u, mouvementId))
+    ? { cotisation: Math.round(Number(txt(form, "cotisation").replace(/\s/g, "")) || 0) }
+    : {};
+  await db.mouvement.update({ where: { id: mouvementId }, data: { description: txt(form, "description") || null, ...cotisation } });
   fin(mouvementId, "Mouvement mis à jour.");
 }
 
