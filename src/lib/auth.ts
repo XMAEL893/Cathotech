@@ -1,14 +1,13 @@
 import "server-only";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { SignJWT, jwtVerify } from "jose";
+import { jwtVerify } from "jose";
 import bcrypt from "bcryptjs";
 import type { Role } from "@prisma/client";
 import { db } from "./db";
 import { cheminDansEspaces } from "./espaces";
+import { COOKIE, OPTIONS_COOKIE, signerSession } from "./session";
 
-const COOKIE = "cathotech_session";
-const DUREE_SECONDES = 60 * 60 * 24 * 30; // 30 jours
 
 function secret() {
   const s = process.env.SESSION_SECRET;
@@ -29,18 +28,8 @@ export async function verifierMotDePasse(mdp: string, hash: string) {
 }
 
 export async function ouvrirSession(utilisateurId: string) {
-  const token = await new SignJWT({ sub: utilisateurId })
-    .setProtectedHeader({ alg: "HS256" })
-    .setIssuedAt()
-    .setExpirationTime(`${DUREE_SECONDES}s`)
-    .sign(secret());
-  (await cookies()).set(COOKIE, token, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    maxAge: DUREE_SECONDES,
-    path: "/",
-  });
+  const token = await signerSession(utilisateurId, secret());
+  (await cookies()).set(COOKIE, token, OPTIONS_COOKIE);
 }
 
 export async function fermerSession() {

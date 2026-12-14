@@ -18,7 +18,7 @@ export default async function Connexion({ searchParams }: { searchParams: Promis
         <FormAuth action={seConnecter} bouton="Se connecter">
           <input type="hidden" name="retour" value={retour} />
           <label className="champ">Numéro de téléphone
-            <input name="telephone" type="tel" autoComplete="tel" placeholder="07 00 00 00 00" required />
+            <input name="telephone" type="tel" inputMode="tel" autoComplete="username" placeholder="07 00 00 00 00" required />
           </label>
           <label className="champ">Mot de passe
             <input name="motDePasse" type="password" autoComplete="current-password" required />
