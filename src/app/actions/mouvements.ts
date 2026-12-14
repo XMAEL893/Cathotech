@@ -4,10 +4,12 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { ModePaiement } from "@prisma/client";
 import { db } from "@/lib/db";
-import { exigerConnexion } from "@/lib/auth";
+import { exigerConnexion, normaliserTelephone } from "@/lib/auth";
 import { estResponsableMouvement, peutGererMouvement } from "@/lib/mouvements";
 
 const txt = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+/** Un numéro est valable s'il a au moins 8 chiffres. */
+const telValide = (t: string | null | undefined) => (t ?? "").replace(/\D/g, "").length >= 8;
 function fin(mouvementId: string, msg: string, erreur = false): never {
   revalidatePath(`/mouvements/${mouvementId}`);
   redirect(`/mouvements/${mouvementId}?${erreur ? "erreur" : "ok"}=${encodeURIComponent(msg)}`);
@@ -22,11 +24,12 @@ async function exigerGestion(mouvementId: string) {
 export async function ajouterMembre(form: FormData) {
   const mouvementId = txt(form, "mouvementId");
   await exigerGestion(mouvementId);
+  const tel = normaliserTelephone(txt(form, "telephone"));
   if (!txt(form, "nom") || !txt(form, "prenoms")) fin(mouvementId, "Indiquez le nom et les prénoms.", true);
-  const tel = txt(form, "telephone").replace(/[^\d+]/g, "");
+  if (!telValide(tel)) fin(mouvementId, "Le numéro de téléphone du membre est obligatoire.", true);
   const compte = tel ? await db.utilisateur.findUnique({ where: { telephone: tel } }) : null;
   await db.membreMouvement.create({
-    data: { mouvementId, nom: txt(form, "nom"), prenoms: txt(form, "prenoms"), telephone: tel || null, fonction: txt(form, "fonction") || null, utilisateurId: compte?.id },
+    data: { mouvementId, nom: txt(form, "nom"), prenoms: txt(form, "prenoms"), telephone: tel, fonction: txt(form, "fonction") || null, utilisateurId: compte?.id },
   });
   fin(mouvementId, "Membre ajouté.");
 }
@@ -36,7 +39,11 @@ export async function modifierMembre(form: FormData) {
   await exigerGestion(mouvementId);
   const action = txt(form, "action");
   const where = { id: txt(form, "id"), mouvementId };
-  if (action === "accepter") await db.membreMouvement.updateMany({ where, data: { enAttente: false, actif: true } });
+  if (action === "accepter") {
+    const m = await db.membreMouvement.findFirst({ where });
+    if (!telValide(m?.telephone)) fin(mouvementId, "Adhésion non valide : le demandeur n'a pas donné de numéro de téléphone.", true);
+    await db.membreMouvement.updateMany({ where, data: { enAttente: false, actif: true } });
+  }
   else if (action === "retirer") await db.membreMouvement.updateMany({ where, data: { actif: false, enAttente: false } });
   else if (action === "fonction") await db.membreMouvement.updateMany({ where, data: { fonction: txt(form, "fonction") || null } });
   fin(mouvementId, "Membre mis à jour.");
@@ -125,10 +132,13 @@ export async function reglerMouvement(form: FormData) {
 export async function demanderAdhesion(form: FormData) {
   const u = await exigerConnexion("/mouvements");
   const mouvementId = txt(form, "mouvementId");
+  // Le numéro de téléphone est obligatoire : sans lui, l'adhésion n'est pas valide.
+  const telephone = normaliserTelephone(txt(form, "telephone"));
+  if (!telValide(telephone)) redirect(`/mouvements?erreur=${encodeURIComponent("Indiquez votre numéro de téléphone pour rejoindre le mouvement : sans numéro, l'adhésion n'est pas valide.")}`);
   const deja = await db.membreMouvement.findFirst({ where: { mouvementId, utilisateurId: u.id, actif: true } });
   if (!deja) {
     await db.membreMouvement.create({
-      data: { mouvementId, nom: u.nom, prenoms: u.prenoms, telephone: u.telephone, utilisateurId: u.id, enAttente: true },
+      data: { mouvementId, nom: u.nom, prenoms: u.prenoms, telephone, utilisateurId: u.id, enAttente: true },
     });
   }
   redirect(`/mouvements?ok=${encodeURIComponent("Votre demande a été envoyée au responsable.")}`);

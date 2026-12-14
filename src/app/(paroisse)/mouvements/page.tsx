@@ -8,11 +8,16 @@ import { libelleRencontre, trierRencontres } from "@/lib/rencontres";
 export const metadata = { title: "Mouvements et chorales" };
 export const dynamic = "force-dynamic";
 
-export default async function Mouvements({ searchParams }: { searchParams: Promise<{ ok?: string }> }) {
+export default async function Mouvements({ searchParams }: { searchParams: Promise<{ ok?: string; erreur?: string }> }) {
   const sp = await searchParams;
   const u = await utilisateurCourant();
+  const gestion = aUnRole(u, ROLES_GESTION);
+  // Un responsable de mouvement ne voit que ses propres mouvements (ceux qu'il dirige ou dont il est membre).
+  const estResponsableQuelquePart = !!u && !gestion && (await db.mouvement.count({ where: { actif: true, responsables: { some: { id: u.id } } } })) > 0;
   const mouvements = await db.mouvement.findMany({
-    where: { actif: true },
+    where: estResponsableQuelquePart
+      ? { actif: true, OR: [{ responsables: { some: { id: u!.id } } }, { membres: { some: { utilisateurId: u!.id, actif: true } } }] }
+      : { actif: true },
     orderBy: { nom: "asc" },
     include: {
       rencontres: true,
@@ -22,11 +27,12 @@ export default async function Mouvements({ searchParams }: { searchParams: Promi
       _count: { select: { membres: { where: { actif: true, enAttente: false } } } },
     },
   });
-  const gestion = aUnRole(u, ROLES_GESTION);
   return (
     <main className="page">
       <h1>Mouvements et chorales</h1>
       {sp.ok && <p className="alerte alerte-ok" role="status">{sp.ok}</p>}
+      {sp.erreur && <p className="alerte alerte-erreur" role="alert">{sp.erreur}</p>}
+      {estResponsableQuelquePart && <p className="muted petit">Vous voyez ici les mouvements dont vous êtes responsable.</p>}
       <div className="grille">
         {mouvements.map((m) => {
           const moi = m.membres?.[0];
@@ -51,10 +57,16 @@ export default async function Mouvements({ searchParams }: { searchParams: Promi
               <div className="rangee">
                 {responsable && <Link className="btn btn-petit" href={`/mouvements/${m.id}`}>Gérer</Link>}
                 {u && !moi?.actif && (
-                  <form action={demanderAdhesion}>
-                    <input type="hidden" name="mouvementId" value={m.id} />
-                    <button className="btn btn-petit btn-second" type="submit">Rejoindre</button>
-                  </form>
+                  <details>
+                    <summary className="btn btn-petit btn-second" style={{ listStyle: "none" }}>Rejoindre</summary>
+                    <form action={demanderAdhesion} className="formulaire" style={{ marginTop: 8 }}>
+                      <input type="hidden" name="mouvementId" value={m.id} />
+                      <label className="champ">Votre numéro de téléphone (obligatoire)
+                        <input name="telephone" type="tel" inputMode="tel" defaultValue={u.telephone} required minLength={8} placeholder="07 00 00 00 00" />
+                      </label>
+                      <button className="btn btn-petit" type="submit" style={{ alignSelf: "flex-start" }}>Envoyer ma demande</button>
+                    </form>
+                  </details>
                 )}
                 {moi?.actif && <span className={moi.enAttente ? "pill pill-attente" : "pill pill-ok"}>{moi.enAttente ? "Demande envoyée" : "Membre"}</span>}
                 {!u && <Link className="petit" href="/connexion?retour=/mouvements">Se connecter pour rejoindre</Link>}

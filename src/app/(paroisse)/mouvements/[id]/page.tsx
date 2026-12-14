@@ -70,7 +70,7 @@ export default async function GererMouvement({ params, searchParams }: { params:
           <h2>Demandes d&apos;adhésion ({enAttente.length})</h2>
           {enAttente.map((x) => (
             <div className="ligne" key={x.id}>
-              <span>{x.prenoms} {x.nom} · {x.telephone}</span>
+              <span>{x.prenoms} {x.nom} · {x.telephone ?? <span className="pill pill-attente">Numéro manquant : adhésion non valide</span>}</span>
               <div className="rangee">
                 <form action={modifierMembre}><input type="hidden" name="mouvementId" value={m.id} /><input type="hidden" name="id" value={x.id} /><input type="hidden" name="action" value="accepter" /><button className="btn btn-petit" type="submit">Accepter</button></form>
                 <form action={modifierMembre}><input type="hidden" name="mouvementId" value={m.id} /><input type="hidden" name="id" value={x.id} /><input type="hidden" name="action" value="retirer" /><button className="btn btn-petit btn-danger" type="submit">Refuser</button></form>
@@ -137,7 +137,7 @@ export default async function GererMouvement({ params, searchParams }: { params:
               <label className="champ">Prénoms<input name="prenoms" required /></label>
             </div>
             <div className="form-ligne">
-              <label className="champ">Téléphone<input name="telephone" type="tel" /></label>
+              <label className="champ">Téléphone (obligatoire)<input name="telephone" type="tel" required minLength={8} /></label>
               <label className="champ">Fonction<input name="fonction" placeholder="Ex. : soprano, trésorier" /></label>
             </div>
             <button className="btn btn-petit" type="submit" style={{ alignSelf: "flex-start" }}>Ajouter</button>
