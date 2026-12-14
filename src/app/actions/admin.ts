@@ -8,6 +8,7 @@ import { db } from "@/lib/db";
 import { exigerRole, exigerRoleReel, hacherMotDePasse, normaliserTelephone, ROLES_GESTION } from "@/lib/auth";
 import { nouvelleReference } from "@/lib/paiement";
 import { dateLongue } from "@/lib/format";
+import { devinerNature, estNature, normaliserHeure } from "@/lib/intentions";
 import { ESPACES } from "@/lib/espaces";
 
 const txt = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -53,6 +54,7 @@ export async function saisirDemandeEspeces(form: FormData) {
   const date = new Date(`${txt(form, "date")}T00:00:00Z`);
   const intention = txt(form, "intention");
   const demandeur = txt(form, "demandeur");
+  const nature = txt(form, "nature");
   if (!type || isNaN(date.getTime()) || !intention || !demandeur) {
     retour("/admin/demandes?vue=a-valider", "Remplissez tous les champs de la demande.", true);
   }
@@ -61,8 +63,9 @@ export async function saisirDemandeEspeces(form: FormData) {
       reference: await nouvelleReference(),
       intention,
       demandeur,
+      nature: estNature(nature) ? nature : devinerNature(intention),
       dateSouhaitee: date,
-      heure: txt(form, "heure") || null,
+      heure: normaliserHeure(txt(form, "heure")),
       typeId: type.id,
       montant: type.montant,
       statut: "VALIDEE",

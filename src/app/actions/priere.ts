@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { exigerConnexion, exigerRole, ROLES_EQUIPE } from "@/lib/auth";
+import { aUnRole, exigerConnexion, exigerRole, ROLES_EQUIPE, ROLES_GESTION } from "@/lib/auth";
 
 const txt = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
@@ -29,6 +29,23 @@ export async function traiterIntention(form: FormData) {
   if (action === "toutes-priees") await db.intentionPriere.updateMany({ where: { prieeLe: null }, data: { prieeLe: new Date() } });
   revalidatePath("/priere");
   redirect("/admin/priere");
+}
+
+/** Après la messe : demandes arrivées à leur dernière messe → célébrées, intentions de prière lues → portées. */
+export async function marquerIntentionsLues(form: FormData) {
+  const u = await exigerRole(ROLES_EQUIPE);
+  const ids = (k: string) => form.getAll(k).map(String).filter(Boolean);
+  const demandes = ids("demande");
+  const prieres = ids("priere");
+  let n = 0;
+  if (demandes.length && aUnRole(u, ROLES_GESTION)) {
+    n += (await db.demandeMesse.updateMany({ where: { id: { in: demandes }, statut: { in: ["PAYEE", "VALIDEE"] } }, data: { statut: "CELEBREE" } })).count;
+  }
+  if (prieres.length) n += (await db.intentionPriere.updateMany({ where: { id: { in: prieres }, prieeLe: null }, data: { prieeLe: new Date() } })).count;
+  revalidatePath("/priere");
+  const retour = txt(form, "retour");
+  const chemin = retour.startsWith("/admin/demandes/ambon") ? retour : "/admin/demandes/ambon";
+  redirect(`${chemin}${chemin.includes("?") ? "&" : "?"}ok=${encodeURIComponent(n ? `${n} intention(s) marquée(s) comme lue(s).` : "Rien à mettre à jour.")}`);
 }
 
 /* ---- Rendez-vous ---- */

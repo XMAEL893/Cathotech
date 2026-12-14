@@ -5,6 +5,7 @@ import { aUnRole, ROLES_GESTION, utilisateurCourant } from "@/lib/auth";
 import { changerStatutDemande, saisirDemandeEspeces } from "@/app/actions/admin";
 import { classeStatut, dateCourte, dateIso, fcfa, jourUtc, LIBELLE_PAIEMENT, LIBELLE_STATUT } from "@/lib/format";
 import { Message } from "@/components/Message";
+import { NATURES } from "@/lib/intentions";
 
 const VUES: Record<string, { titre: string; where: () => Prisma.DemandeMesseWhereInput }> = {
   "a-valider": { titre: "À valider", where: () => ({ statut: "PAYEE" }) },
@@ -26,7 +27,10 @@ export default async function Demandes({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <h1>Demandes de messe</h1>
+      <div className="rangee" style={{ justifyContent: "space-between" }}>
+        <h1 style={{ margin: 0 }}>Demandes de messe</h1>
+        <Link className="btn btn-petit" href="/admin/demandes/ambon">Imprimer les intentions pour l&apos;ambon</Link>
+      </div>
       <Message ok={sp.ok} erreur={sp.erreur} />
       <nav className="onglets" aria-label="Filtrer les demandes">
         {Object.entries(VUES).map(([k, v]) => (
@@ -73,6 +77,12 @@ export default async function Demandes({ searchParams }: { searchParams: Promise
               <label className="champ">Date<input type="date" name="date" defaultValue={dateIso(jourUtc())} required /></label>
               <label className="champ">Messe de<input name="heure" placeholder="9h30" /></label>
             </div>
+            <label className="champ">La messe est demandée
+              <select name="nature" defaultValue="" required>
+                <option value="" disabled>Choisir…</option>
+                {NATURES.map((n) => <option key={n.nature} value={n.nature}>{n.choix}</option>)}
+              </select>
+            </label>
             <label className="champ">Intention<input name="intention" required /></label>
             <label className="champ">Demandée par<input name="demandeur" required /></label>
             <button className="btn" type="submit" style={{ alignSelf: "flex-start" }}>Enregistrer</button>
