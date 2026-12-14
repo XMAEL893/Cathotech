@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { exigerConnexion } from "@/lib/auth";
 import { demarrerPaiement, marquerPayee, modeSimulation, nouvelleReference } from "@/lib/paiement";
 import { jourUtc } from "@/lib/format";
+import { estNature, normaliserHeure } from "@/lib/intentions";
 
 function erreur(message: string): never {
   redirect(`/messe?erreur=${encodeURIComponent(message)}`);
@@ -17,10 +18,12 @@ export async function creerDemande(form: FormData) {
   const intention = String(form.get("intention") ?? "").trim();
   const demandeur = String(form.get("demandeur") ?? "").trim() || `${u.prenoms} ${u.nom}`;
   const dateTexte = String(form.get("date") ?? "");
-  const heure = String(form.get("heure") ?? "").trim() || null;
+  const heure = normaliserHeure(String(form.get("heure") ?? ""));
+  const nature = String(form.get("nature") ?? "");
 
   const type = await db.typeOffrande.findFirst({ where: { id: typeId, actif: true } });
   if (!type) erreur("Choisissez un type de messe.");
+  if (!estNature(nature)) erreur("Indiquez pour qui ou pour quoi la messe est demandée.");
   if (intention.length < 3) erreur("Écrivez l'intention de la messe.");
   if (intention.length > 500) erreur("L'intention est trop longue (500 caractères maximum).");
   const date = new Date(`${dateTexte}T00:00:00Z`);
@@ -31,6 +34,7 @@ export async function creerDemande(form: FormData) {
       reference: await nouvelleReference(),
       intention,
       demandeur,
+      nature,
       dateSouhaitee: date,
       heure,
       typeId: type.id,

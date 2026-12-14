@@ -26,6 +26,14 @@ enum StatutDemande {
   ANNULEE
 }
 
+// Nature de l'intention, pour la lecture à l'ambon
+enum NatureIntention {
+  DEFUNTS
+  ACTION_DE_GRACE
+  MALADES
+  PARTICULIERE
+}
+
 enum ModePaiement {
   ORANGE_MONEY
   MTN_MOMO
@@ -195,6 +203,7 @@ model DemandeMesse {
   reference         String         @unique
   intention         String
   demandeur         String // nom affiché à la lecture de l'intention
+  nature            NatureIntention? // défunts, action de grâce… (vide pour les anciennes demandes)
   dateSouhaitee     DateTime
   heure             String?
   typeId            String

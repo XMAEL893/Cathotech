@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { exigerConnexion } from "@/lib/auth";
 import { creerDemande } from "@/app/actions/messe";
 import { dateIso, fcfa, jourUtc } from "@/lib/format";
+import { NATURES } from "@/lib/intentions";
 
 export const metadata = { title: "Demander une messe" };
 export const dynamic = "force-dynamic";
@@ -30,6 +31,12 @@ export default async function PageMesse({ searchParams }: { searchParams: Promis
               </label>
             ))}
           </fieldset>
+<label className="champ">La messe est demandée
+            <select name="nature" defaultValue="" required>
+              <option value="" disabled>Choisir…</option>
+              {NATURES.map((n) => <option key={n.nature} value={n.nature}>{n.choix}</option>)}
+            </select>
+          </label>
           <label className="champ">Intention
             <textarea name="intention" rows={3} maxLength={500} placeholder="Ex. : pour le repos de l'âme de…" defaultValue={intention?.slice(0, 500) ?? ""} required />
           </label>
