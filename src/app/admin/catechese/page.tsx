@@ -4,6 +4,7 @@ import { enregistrerGroupe, preparerAnneeSuivante } from "@/app/actions/cateches
 import { ANNEES_CATE, anneePastorale, anneeSuivante, APPEL_ACTIF, NIVEAUX, numeroAnnee } from "@/lib/catechese";
 import { sacrementParType } from "@/lib/format";
 import { Message } from "@/components/Message";
+import { ChoixPeriode } from "@/components/ChoixPeriode";
 
 export const metadata = { title: "Catéchèse" };
 
@@ -33,9 +34,12 @@ export default async function Catechese({ searchParams }: { searchParams: Promis
     <>
       <h1>Catéchèse · {annee}</h1>
       <Message ok={sp.ok} erreur={sp.erreur} />
+      <div className="rangee">
+      <ChoixPeriode mode="pastorale" valeur={annee} motif="/admin/catechese?annee={p}" libelle={`Année pastorale ${annee}`} />
       <nav className="onglets" aria-label="Année pastorale">
         {listeAnnees.map((a) => <Link key={a} href={`/admin/catechese?annee=${a}`} aria-current={a === annee ? "page" : undefined}>{a}</Link>)}
       </nav>
+      </div>
       <div className="rangee">
         <Link className="btn btn-petit" href={`/admin/catechese/liste?annee=${annee}`}>Liste de tous les catéchumènes</Link>
         <Link className="btn btn-second btn-petit" href={`/admin/catechese/catechistes?annee=${annee}`}>Catéchistes</Link>

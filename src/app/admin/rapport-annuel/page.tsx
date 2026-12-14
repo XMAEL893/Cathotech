@@ -5,6 +5,7 @@ import { bilanPeriode } from "@/lib/compta";
 import { CATEGORIES_CATE, LIBELLE_CATEGORIE_CATE, ANNEES_CATE } from "@/lib/catechese";
 import { fcfa, SACREMENTS } from "@/lib/format";
 import { BoutonImprimer } from "@/components/BoutonImprimer";
+import { ChoixPeriode } from "@/components/ChoixPeriode";
 
 export const metadata = { title: "Rapport annuel" };
 
@@ -63,12 +64,7 @@ export default async function RapportAnnuel({ searchParams }: { searchParams: Pr
   return (
     <>
       <div className="rangee sans-impression" style={{ justifyContent: "space-between" }}>
-        <form className="rangee" style={{ alignItems: "flex-end" }}>
-          <label className="champ" style={{ margin: 0 }}>Année
-            <select name="annee" defaultValue={annee}>{Array.from({ length: 6 }, (_, i) => courante - i).map((a) => <option key={a}>{a}</option>)}</select>
-          </label>
-          <button className="btn btn-second" type="submit">Afficher</button>
-        </form>
+        <ChoixPeriode mode="annee" valeur={String(annee)} motif="/admin/rapport-annuel?annee={a}" libelle={`Rapport de l'année ${annee}`} anneeMax={courante} />
         <BoutonImprimer libelle="Imprimer ou enregistrer en PDF" />
       </div>
       <article className="carte extrait" style={{ maxWidth: 860 }}>

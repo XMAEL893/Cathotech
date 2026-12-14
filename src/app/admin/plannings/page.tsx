@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { ajouterTour, genererPlanning, modifierTour } from "@/app/actions/admin";
 import { dateCourte, dateIso, jourUtc, LIBELLE_TOUR } from "@/lib/format";
 import { Message } from "@/components/Message";
+import { ChoixPeriode } from "@/components/ChoixPeriode";
 
 function moisVoisin(mois: string, delta: number) {
   const [a, m] = mois.split("-").map(Number);
@@ -28,6 +29,7 @@ export default async function PlanningsAdmin({ searchParams }: { searchParams: P
       <Message ok={sp.ok} erreur={sp.erreur} />
       <div className="rangee">
         <Link className="btn btn-second btn-petit" href={`/admin/plannings?mois=${moisVoisin(mois, -1)}`}>← Mois précédent</Link>
+        <ChoixPeriode mode="mois" valeur={mois} motif="/admin/plannings?mois={a}-{mm}" />
         <Link className="btn btn-second btn-petit" href={`/admin/plannings?mois=${moisVoisin(mois, 1)}`}>Mois suivant →</Link>
         <form action={genererPlanning}>
           <input type="hidden" name="mois" value={mois} />

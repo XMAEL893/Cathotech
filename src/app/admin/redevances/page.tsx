@@ -5,6 +5,7 @@ import { annulerVersement, appliquerRedevance, encaisserVersement, reglerRedevan
 import { cleMois, libelleMois, moisPayables, situationMouvements, TYPES_GROUPE } from "@/lib/redevances";
 import { dateCourte, fcfa, LIBELLE_PAIEMENT, MOIS } from "@/lib/format";
 import { Message } from "@/components/Message";
+import { ChoixPeriode } from "@/components/ChoixPeriode";
 
 export const metadata = { title: "Contributions des mouvements" };
 
@@ -42,6 +43,7 @@ export default async function Redevances({ searchParams }: { searchParams: Promi
         <h2 style={{ margin: 0 }}>Année {annee}</h2>
         <div className="rangee">
           <Link className="btn btn-petit btn-second" href={`/admin/redevances?annee=${annee - 1}`}>← {annee - 1}</Link>
+          <ChoixPeriode mode="annee" valeur={String(annee)} motif="/admin/redevances?annee={a}" />
           <Link className="btn btn-petit btn-second" href={`/admin/redevances?annee=${annee + 1}`}>{annee + 1} →</Link>
         </div>
       </div>

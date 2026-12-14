@@ -256,3 +256,38 @@ tbody tr:hover td { background: #fcfaf6; }
 .pastille-mois { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; font-size: 13px; font-weight: 700; color: var(--gris); }
 .pastille-mois.paye { background: var(--vert-clair); color: var(--vert); }
 .pastille-mois.retard { background: #fbeeec; color: var(--rouge); }
+
+/* ---------- Calendrier de choix de période ---------- */
+.periode { position: relative; display: inline-block; }
+.periode-bouton { gap: 8px; font-weight: 600; }
+.periode-bouton svg { color: var(--or); flex: 0 0 auto; }
+.periode-chevron { color: var(--gris); font-size: 11px; }
+.periode-calendrier { position: absolute; z-index: 60; top: calc(100% + 6px); left: 0; width: 320px; max-width: calc(100vw - 24px); background: #fff; border: 1px solid var(--bord); border-radius: 16px; box-shadow: var(--ombre-forte); padding: 12px; }
+.periode-entete { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; }
+.periode-titre { flex: 1; text-align: center; font: inherit; font-weight: 700; color: var(--bleu-nuit); background: none; border: 0; border-radius: 8px; min-height: 36px; cursor: pointer; text-transform: capitalize; }
+button.periode-titre:hover { background: var(--bleu-clair); color: var(--bleu); }
+span.periode-titre { cursor: default; line-height: 36px; }
+.periode-fleche { width: 36px; height: 36px; border: 1px solid var(--bord); border-radius: 10px; background: #fff; color: var(--bleu); font-size: 20px; line-height: 1; cursor: pointer; }
+.periode-fleche:hover { background: var(--bleu-clair); }
+.periode-jours { width: 100%; border-collapse: separate; border-spacing: 0 2px; min-width: 0; }
+.periode-jours th { font-size: 11px; font-weight: 600; color: var(--gris); text-align: center; padding: 4px 0; background: none; border: 0; }
+.periode-jours td { padding: 0; text-align: center; border: 0; }
+.periode-jours .periode-sem { font-size: 10px; color: var(--or); width: 30px; }
+.periode-jours tr.survol td, .periode-jours tr.choisie td { background: var(--bleu-clair); }
+.periode-jours tr.choisie td { background: var(--bleu); }
+.periode-jours tr.choisie .periode-jour, .periode-jours tr.choisie .periode-sem { color: #fff; }
+.periode-jours tr td:first-child { border-radius: 10px 0 0 10px; }
+.periode-jours tr td:last-child { border-radius: 0 10px 10px 0; }
+.periode-jour { width: 100%; height: 36px; border: 0; background: none; font: inherit; font-size: 14px; color: var(--texte); cursor: pointer; border-radius: 10px; }
+.periode-jour.dim { color: var(--rouge); }
+.periode-jour.hors { color: #b3ada2; }
+.periode-jour.auj { box-shadow: inset 0 0 0 2px var(--or-vif); font-weight: 700; }
+.periode-grille { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.periode-case { min-height: 44px; border: 1px solid var(--bord); border-radius: 10px; background: #fff; font: inherit; font-size: 14px; color: var(--texte); cursor: pointer; }
+.periode-case:hover:not(:disabled) { background: var(--bleu-clair); border-color: var(--bleu); color: var(--bleu); }
+.periode-case.auj { border: 2px solid var(--or-vif); font-weight: 700; }
+.periode-case.choisie { background: var(--bleu); border-color: var(--bleu); color: #fff; font-weight: 700; }
+.periode-case:disabled { opacity: .35; cursor: default; }
+.periode-pied { display: flex; gap: 8px; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--ligne); flex-wrap: wrap; }
+@media print { .periode { display: none; } }
+.periode-calendrier.a-droite { left: auto; right: 0; }
