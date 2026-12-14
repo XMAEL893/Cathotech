@@ -5,6 +5,7 @@ import { bilanPeriode, bornesMois, soldeAu } from "@/lib/compta";
 import { anneePastorale } from "@/lib/catechese";
 import { COULEURS, jourLiturgique, LIBELLE_TEMPS, lienLectures } from "@/lib/liturgie";
 import { dateCourte, dateLongue, fcfa, heure, jourUtc, MOIS, SACREMENTS } from "@/lib/format";
+import { occurrences, sansDoublon } from "@/lib/rencontres";
 
 export const metadata = { title: "Tableau de bord du curé" };
 
@@ -35,8 +36,8 @@ export default async function TableauCure() {
 
   const [
     aValider, messesDuJour, intentionsPriere, resaAttente, adhesions, rdv, visitesPrevues, malades,
-    actesAnnee, catechumenes, admis, nbFamilles, nbParoissiens, nbComptes, nbAbonnes, evenements, activites,
-    caisse, bilans,
+    actesAnnee, catechumenes, admis, nbFamilles, nbParoissiens, nbComptes, nbAbonnes, evenements, datees,
+    caisse, bilans, rencontres,
   ] = await Promise.all([
     db.demandeMesse.count({ where: { statut: "PAYEE" } }),
     db.demandeMesse.findMany({ where: { dateSouhaitee: aujourdhui, statut: { in: ["PAYEE", "VALIDEE"] } }, include: { type: true }, orderBy: { heure: "asc" } }),
@@ -60,7 +61,9 @@ export default async function TableauCure() {
       const { debut, fin } = bornesMois(m.annee, m.mois);
       return { ...m, b: await bilanPeriode(debut, fin) };
     })),
+    db.rencontreMouvement.findMany({ where: { mouvement: { actif: true } }, include: { mouvement: true } }),
   ]);
+  const activites = [...datees, ...sansDoublon(occurrences(rencontres, maintenant, dans7), datees).map((o) => ({ ...o, id: o.cle }))].slice(0, 12);
   const sansVisite = malades
     .filter((m) => !m.visites[0] || m.visites[0].date < il_y_a_30)
     .sort((a, b) => (a.visites[0]?.date.getTime() ?? 0) - (b.visites[0]?.date.getTime() ?? 0));

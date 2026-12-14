@@ -145,14 +145,28 @@ model Mouvement {
   actif        Boolean             @default(true)
   responsables Utilisateur[]       @relation("ResponsablesMouvement")
   activites    ActiviteMouvement[]
+  rencontres   RencontreMouvement[]
   membres      MembreMouvement[]
   services     AffectationService[]
-  cotisation   Int                 @default(0) // cotisation mensuelle indicative, F CFA
+  cotisation   Int                 @default(0) // cotisation mensuelle interne, F CFA : visible du seul responsable
   type         String              @default("Mouvement") // mouvement, association, chorale, groupe de prière…
   redevance    Int                 @default(0) // montant que le groupe verse chaque mois à la paroisse, F CFA
   redevanceDepuis String? // premier mois dû, « 2026-12 »
   versements   VersementMouvement[]
   creeLe       DateTime            @default(now())
+}
+
+// Rencontres habituelles d'un mouvement ou d'une chorale : un jour de la semaine, pas une date
+model RencontreMouvement {
+  id          String    @id @default(cuid())
+  mouvementId String
+  mouvement   Mouvement @relation(fields: [mouvementId], references: [id], onDelete: Cascade)
+  jour        Int // 0 = dimanche … 6 = samedi
+  semaine     Int? // vide = chaque semaine ; 1 à 4 = 1er … 4e de ce jour dans le mois ; 5 = dernier du mois
+  heure       String // « 18:00 »
+  titre       String // réunion, répétition, prière…
+  lieu        String?
+  creeLe      DateTime  @default(now())
 }
 
 model ActiviteMouvement {

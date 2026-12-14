@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { COULEURS, jourLiturgique, LIBELLE_TEMPS, lienLectures, moisLiturgique } from "@/lib/liturgie";
 import { heure, jourUtc, LIBELLE_CATEGORIE, MOIS } from "@/lib/format";
 import { ChoixPeriode } from "@/components/ChoixPeriode";
+import { occurrences, sansDoublon } from "@/lib/rencontres";
 
 export const metadata = { title: "Agenda et calendrier liturgique" };
 export const dynamic = "force-dynamic";
@@ -30,10 +31,12 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
   };
   const toutAfficher = sp.tout === "1";
 
-  const [evenements, activites] = await Promise.all([
+  const [evenements, datees, rencontres] = await Promise.all([
     db.evenement.findMany({ where: { debut: { gte: debut, lt: fin } }, orderBy: { debut: "asc" } }),
     db.activiteMouvement.findMany({ where: { date: { gte: debut, lt: fin } }, include: { mouvement: true }, orderBy: { date: "asc" } }),
+    db.rencontreMouvement.findMany({ where: { mouvement: { actif: true } }, include: { mouvement: true } }),
   ]);
+  const activites = [...datees, ...sansDoublon(occurrences(rencontres, debut, fin), datees).map((o) => ({ ...o, id: o.cle }))].sort((x, y) => x.date.getTime() - y.date.getTime());
   const duJour = jourLiturgique(aujourdhui);
   const jours = moisLiturgique(a, m).map((j) => {
     const cle = j.date.getTime();

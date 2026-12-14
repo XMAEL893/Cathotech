@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { occurrences, sansDoublon } from "@/lib/rencontres";
 import { estExterne } from "@/lib/garde";
 import Link from "next/link";
 import { BoutonNotifications } from "@/components/BoutonNotifications";
@@ -17,7 +18,7 @@ export default async function Accueil({ searchParams }: { searchParams: Promise<
   const { ok } = await searchParams;
   const aujourdhui = jourUtc();
   const dans7 = new Date(aujourdhui.getTime() + 7 * 86400000);
-  const [p, u, tours, annonces, activites, evenements] = await Promise.all([
+  const [p, u, tours, annonces, datees, evenements, rencontres] = await Promise.all([
     getParametres(),
     utilisateurCourant(),
     db.tourPlanning.findMany({
@@ -37,7 +38,11 @@ export default async function Accueil({ searchParams }: { searchParams: Promise<
       take: 5,
     }),
     db.evenement.findMany({ where: { debut: { gte: aujourdhui, lt: dans7 } }, orderBy: { debut: "asc" }, take: 5 }),
+    db.rencontreMouvement.findMany({ where: { mouvement: { actif: true } }, include: { mouvement: true } }),
   ]);
+  const activites = [...datees, ...sansDoublon(occurrences(rencontres, new Date(), dans7), datees).map((o) => ({ ...o, id: o.cle }))]
+    .sort((x, y) => x.date.getTime() - y.date.getTime())
+    .slice(0, 6);
   if (estExterne(u)) redirect("/loyer");
   const campagnes = await campagnesAvecTotaux({ active: true });
   const liturgie = jourLiturgique(aujourdhui);
