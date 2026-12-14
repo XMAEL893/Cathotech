@@ -43,7 +43,8 @@ async function main() {
     }
   }
 
-  const telAdmin = process.env.ADMIN_TELEPHONE ?? "0700000000";
+  // Même format que l'écran de connexion : chiffres et « + » seulement (espaces, points et tirets retirés).
+  const telAdmin = (process.env.ADMIN_TELEPHONE ?? "0700000000").replace(/[^\d+]/g, "") || "0700000000";
   const enLigne = !!process.env.VERCEL || process.env.NODE_ENV === "production";
   const mdpAdmin = process.env.ADMIN_MOT_DE_PASSE || (enLigne ? "" : "cathotech2026");
   if (!mdpAdmin) {
