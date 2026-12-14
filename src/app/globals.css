@@ -291,3 +291,67 @@ span.periode-titre { cursor: default; line-height: 36px; }
 .periode-pied { display: flex; gap: 8px; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--ligne); flex-wrap: wrap; }
 @media print { .periode { display: none; } }
 .periode-calendrier.a-droite { left: auto; right: 0; }
+
+/* ---------- Documents officiels imprimables (extraits, reçus) ---------- */
+.doc { --doc-bleu: #10244a; --doc-or: #b98a2f; width: 100%; max-width: 794px; margin: 0 auto; background: #fff; border-radius: 6px; box-shadow: var(--ombre-forte); padding: 22px; color: var(--texte); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.doc-cadre { position: relative; overflow: hidden; border: 2.5px solid var(--doc-bleu); outline: 1px solid var(--doc-or); outline-offset: -8px; padding: 40px 48px 34px; display: flex; flex-direction: column; min-height: 980px; }
+.doc-cadre::before, .doc-cadre::after { content: ""; position: absolute; width: 34px; height: 34px; border: 2px solid var(--doc-or); pointer-events: none; }
+.doc-cadre::before { top: 14px; left: 14px; border-right: 0; border-bottom: 0; }
+.doc-cadre::after { bottom: 14px; right: 14px; border-left: 0; border-top: 0; }
+.doc-filigrane { position: absolute; left: 50%; top: 54%; width: 300px; transform: translate(-50%, -50%); fill: none; stroke: var(--doc-or); stroke-width: 7; stroke-linecap: round; opacity: .06; pointer-events: none; }
+.doc-recu .doc-cadre { min-height: 0; }
+.doc-recu .doc-filigrane { width: 200px; }
+
+.doc-entete { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; position: relative; }
+.doc-eglise { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .22em; color: var(--gris); }
+.doc-embleme { width: 58px; height: 58px; color: var(--doc-or); }
+.doc-paroisse { font-family: var(--font-lora), Georgia, serif; font-size: 22px; font-weight: 600; color: var(--doc-bleu); text-transform: uppercase; letter-spacing: .06em; line-height: 1.25; }
+.doc-ornement { display: flex; align-items: center; gap: 10px; color: var(--doc-or); width: 260px; max-width: 80%; margin-top: 2px; }
+.doc-ornement span { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--doc-or)); }
+.doc-ornement span:last-child { background: linear-gradient(90deg, var(--doc-or), transparent); }
+.doc-ornement svg { width: 12px; height: 12px; }
+
+.doc-titre { text-align: center; margin: 30px 0 26px; position: relative; }
+.doc-titre h1 { font-family: var(--font-lora), Georgia, serif; font-size: 30px; font-weight: 700; color: var(--doc-bleu); letter-spacing: .01em; }
+.doc-soustitre { margin-top: 4px; font-family: var(--font-lora), Georgia, serif; font-style: italic; color: var(--gris); font-size: 15px; }
+.doc-numero { display: inline-block; margin-top: 12px; padding: 5px 16px; border: 1px solid var(--doc-or); border-radius: 999px; background: #fbf6ea; font-size: 13px; letter-spacing: .06em; color: var(--doc-bleu); }
+
+.doc-lignes { margin: 0; position: relative; }
+.doc-ligne { display: grid; grid-template-columns: 190px 1fr; gap: 16px; align-items: baseline; padding: 11px 4px; border-bottom: 1px dotted #cfc5b0; }
+.doc-ligne:nth-child(odd) { background: rgba(247, 238, 219, .35); }
+.doc-ligne dt { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--gris); }
+.doc-ligne dd { margin: 0; font-size: 15.5px; font-weight: 600; color: var(--texte); white-space: pre-line; }
+
+.doc-pied { margin-top: auto; padding-top: 30px; position: relative; }
+.doc-mention { font-family: var(--font-lora), Georgia, serif; font-style: italic; font-size: 14px; color: var(--texte); text-align: center; }
+.doc-fait { text-align: right; margin-top: 18px; font-size: 14px; }
+.doc-signature { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-top: 16px; }
+.doc-cachet { width: 118px; height: 118px; border: 1.5px dashed #cfc5b0; border-radius: 50%; display: grid; place-items: center; text-align: center; padding: 16px; font-size: 10px; text-transform: uppercase; letter-spacing: .1em; color: #b3ab9b; }
+.doc-signe { display: flex; flex-direction: column; align-items: center; min-width: 230px; }
+.doc-signataire { font-family: var(--font-lora), Georgia, serif; font-weight: 600; color: var(--doc-bleu); font-size: 15px; }
+.doc-trait { display: block; width: 100%; height: 78px; border-bottom: 1px solid var(--doc-bleu); }
+.doc-legende { font-size: 11px; color: var(--gris); margin-top: 4px; letter-spacing: .08em; text-transform: uppercase; }
+.doc-recu .doc-titre { margin: 22px 0 18px; }
+.doc-recu .doc-titre h1 { font-size: 26px; }
+.doc-recu .doc-cachet { width: 100px; height: 100px; }
+.doc-recu .doc-trait { height: 60px; }
+
+@media (max-width: 640px) {
+  .doc { padding: 10px; }
+  .doc-cadre { padding: 28px 18px 24px; min-height: 0; }
+  .doc-ligne { grid-template-columns: 1fr; gap: 2px; }
+  .doc-titre h1 { font-size: 23px; }
+  .doc-paroisse { font-size: 18px; }
+  .doc-cachet { width: 90px; height: 90px; font-size: 9px; }
+  .doc-signe { min-width: 0; flex: 1; }
+}
+
+@media print {
+  @page { size: A4; margin: 10mm; }
+  .page:has(.doc), .admin-contenu:has(.doc) { padding: 0 !important; margin: 0; gap: 0; max-width: none; }
+  .doc { max-width: none; box-shadow: none; border-radius: 0; padding: 0; break-inside: avoid; }
+  .doc-cadre { height: 276mm; min-height: 0; padding: 14mm 16mm 12mm; }
+  .doc-ligne { grid-template-columns: 52mm 1fr; padding: 3.6mm 2mm; }
+  .doc-titre { margin: 10mm 0 9mm; }
+  .doc-filigrane { width: 120mm; }
+}
