@@ -393,10 +393,13 @@ span.periode-titre { cursor: default; line-height: 36px; }
 .lect-titre { font-weight: 700; font-size: 17px; line-height: 1.35; color: #2b2f36; margin-top: -8px; }
 .lect-ref { white-space: nowrap; }
 .lect-intro { font-size: 18px; font-style: italic; color: var(--gris); }
-.lect-texte { font-family: var(--font-lora), Georgia, serif; font-size: 18.5px; line-height: 1.6; color: #1f232a; display: flex; flex-direction: column; gap: 16px; }
-.lect-texte p { margin: 0; }
+.lect-texte { font-family: var(--font-lora), Georgia, serif; font-size: 18.5px; line-height: 1.6; color: #1f232a; display: block; }
+/* Bloc normal (pas flex) : le texte de l'AELF mêle paragraphes et soulignements dans les mots. */
+.lect-texte p { margin: 0 0 16px; }
+.lect-texte p:last-child { margin-bottom: 0; }
+.lect-texte u { text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .lect-texte strong, .lect-texte b { color: var(--rouge-lect); font-weight: 600; }
-.lect-texte sup { font-family: var(--font-inter), system-ui, sans-serif; font-size: 11px; color: var(--rouge-lect); margin-right: 2px; }
+.lect-texte sup { font-family: var(--font-inter), system-ui, sans-serif; font-size: 11px; color: var(--rouge-lect); margin-right: 4px; }
 .lect-refrain { display: flex; gap: 10px; align-items: baseline; padding: 12px 14px; background: #fbf1ef; border-left: 4px solid var(--rouge-lect); border-radius: 0 12px 12px 0; font-family: var(--font-lora), Georgia, serif; font-size: 18px; font-weight: 600; }
 .lect-r, .lect-acclamation-titre { color: var(--rouge-lect); font-family: var(--font-inter), system-ui, sans-serif; font-weight: 700; font-size: 14px; }
 .lect-acclamation { padding: 12px 14px; background: var(--or-clair); border-radius: 12px; font-family: var(--font-lora), Georgia, serif; font-size: 17px; font-style: italic; display: flex; flex-direction: column; gap: 4px; }
@@ -407,7 +410,8 @@ span.periode-titre { cursor: default; line-height: 36px; }
 .heu-offices { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -20px; padding-inline: 20px; }
 .heu-offices a { flex: 0 0 auto; }
 .heu-court { display: flex; gap: 10px; align-items: baseline; font-family: var(--font-lora), Georgia, serif; font-size: 17.5px; line-height: 1.55; font-style: italic; color: #2b2f36; padding: 2px 0 2px 2px; }
-.heu-court > div { display: flex; flex-direction: column; gap: 6px; }
+.heu-court > div p { margin: 0 0 6px; }
+.heu-court > div p:last-child { margin-bottom: 0; }
 .heu-court-titre { flex: 0 0 auto; min-width: 34px; color: var(--rouge-lect); font-family: var(--font-inter), system-ui, sans-serif; font-style: normal; font-weight: 700; font-size: 14px; }
 .heu-bloc { padding-bottom: 16px; }
 .bib-groupe { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--gris); }
@@ -424,7 +428,7 @@ span.periode-titre { cursor: default; line-height: 36px; }
 .bib-chapitres summary { min-height: 48px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; font-weight: 600; list-style: none; }
 .bib-chapitres summary::-webkit-details-marker { display: none; }
 .bib-chapitres[open] { padding-bottom: 14px; }
-.bib-texte { gap: 10px; }
+.bib-texte p { margin-bottom: 10px; }
 .bib-texte sup { margin-right: 6px; }
 .bib-pause { color: var(--rouge-lect); }
 .bib-suite { display: flex; justify-content: space-between; gap: 10px; }

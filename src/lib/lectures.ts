@@ -59,6 +59,8 @@ export function nettoyerHtml(html: string | undefined | null): string {
   return html
     .replace(/<(script|style|iframe|object|embed|noscript)[\s\S]*?<\/\1>/gi, "")
     .replace(/<!--[\s\S]*?-->/g, "")
+    // Numéros de versets des psaumes (<span class="verse_number">) : en exposant.
+    .replace(/<span[^>]*class\s*=\s*["'][^"']*verse_number[^"']*["'][^>]*>([\s\S]*?)<\/span>\s*/gi, "<sup>$1</sup>")
     .replace(/<\s*(\/?)\s*([a-z0-9]+)[^>]*?(\/?)\s*>/gi, (_, fin: string, tag: string) => {
       const t = tag.toLowerCase();
       if (t === "br") return "<br>";
