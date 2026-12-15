@@ -8,6 +8,7 @@ export const RUBRIQUES_PAROISSE: { titre: string; services: ServiceParoisse[] }[
     titre: "Messes et prière",
     services: [
       { href: "/messe", libelle: "Demander une messe", icone: <Croix taille={24} />, or: true },
+      { href: "/lectures", libelle: "Lectures du jour", icone: <Livre taille={24} /> },
       { href: "/priere", libelle: "Intention de prière", icone: <Mains taille={24} /> },
       { href: "/agenda", libelle: "Agenda liturgique", icone: <Calendrier taille={24} /> },
       { href: "/service", libelle: "Service de messe", icone: <Cloche taille={24} /> },

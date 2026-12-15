@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { COULEURS, jourLiturgique, LIBELLE_TEMPS, lienLectures, moisLiturgique } from "@/lib/liturgie";
+import { COULEURS, jourLiturgique, LIBELLE_TEMPS, moisLiturgique } from "@/lib/liturgie";
 import { heure, jourUtc, LIBELLE_CATEGORIE, MOIS } from "@/lib/format";
 import { ChoixPeriode } from "@/components/ChoixPeriode";
 import { occurrences, sansDoublon } from "@/lib/rencontres";
@@ -57,7 +57,7 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
           <Pastille couleur={duJour.couleur} /> <span>Couleur : {COULEURS[duJour.couleur].libelle}</span>
           <span className="muted">· Année {duJour.anneeDominicale} (dimanches), année {duJour.anneeFeriale} (semaine)</span>
         </div>
-        <a className="btn btn-second" href={lienLectures(aujourdhui)} target="_blank" rel="noopener noreferrer">Lire les lectures du jour (AELF)</a>
+        <Link className="btn btn-second" href="/lectures">Lire les lectures du jour</Link>
       </section>
 
       <div className="rangee" style={{ justifyContent: "space-between" }}>
