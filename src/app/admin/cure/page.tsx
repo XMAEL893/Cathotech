@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { utilisateurCourant } from "@/lib/auth";
 import { bilanPeriode, bornesMois, soldeAu } from "@/lib/compta";
 import { anneePastorale } from "@/lib/catechese";
-import { COULEURS, jourLiturgique, LIBELLE_TEMPS, lienLectures } from "@/lib/liturgie";
+import { COULEURS, jourLiturgique, LIBELLE_TEMPS } from "@/lib/liturgie";
 import { dateCourte, dateLongue, fcfa, heure, jourUtc, MOIS, SACREMENTS } from "@/lib/format";
 import { occurrences, sansDoublon } from "@/lib/rencontres";
 
@@ -82,7 +82,7 @@ export default async function TableauCure() {
             <strong style={{ fontSize: 20 }}>{lit.nom}</strong>
             <span className="muted petit">{LIBELLE_TEMPS[lit.temps]} · {lit.semaine} · année {lit.anneeDominicale}, année {lit.anneeFeriale} · couleur {couleur.libelle.toLowerCase()}</span>
           </div>
-          <a className="btn btn-second btn-petit" href={lienLectures(aujourdhui)} target="_blank" rel="noopener noreferrer">Lectures du jour (AELF)</a>
+          <Link className="btn btn-second btn-petit" href="/lectures">Lectures du jour</Link>
         </div>
       </section>
 

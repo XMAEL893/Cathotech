@@ -10,7 +10,7 @@ import { BarreCampagne } from "@/components/BarreCampagne";
 import { RUBRIQUES_PAROISSE } from "@/components/RubriquesParoisse";
 import { aUnRole, ROLES_EQUIPE, utilisateurCourant } from "@/lib/auth";
 import { classeStatut, dateCourte, dateLongue, heure, jourUtc, LIBELLE_STATUT, LIBELLE_TOUR } from "@/lib/format";
-import { COULEURS, jourLiturgique, LIBELLE_TEMPS, lienLectures } from "@/lib/liturgie";
+import { COULEURS, jourLiturgique, LIBELLE_TEMPS } from "@/lib/liturgie";
 
 export const dynamic = "force-dynamic";
 
@@ -80,7 +80,7 @@ export default async function Accueil({ searchParams }: { searchParams: Promise<
             <span className="petit" style={{ opacity: 0.75 }}>{dateLongue(aujourdhui).replace(/^./, (c) => c.toUpperCase())} · {LIBELLE_TEMPS[liturgie.temps].replace(/^./, (c) => c.toLowerCase())}</span>
             <strong>{liturgie.nom}</strong>
             <div className="liens">
-              <a href={lienLectures(aujourdhui)} target="_blank" rel="noopener noreferrer">Lectures du jour →</a>
+              <Link href="/lectures">Lectures du jour →</Link>
               <Link href="/agenda">Calendrier →</Link>
             </div>
           </div>
