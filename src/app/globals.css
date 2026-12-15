@@ -362,7 +362,7 @@ span.periode-titre { cursor: default; line-height: 36px; }
 .lect-onglets > * { position: relative; min-height: 52px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--texte); text-decoration: none; }
 .lect-onglets > :first-child { border-radius: 14px 0 0 14px; }
 .lect-onglets > :last-child { border-radius: 0 14px 14px 0; }
-.lect-onglets a:hover { background: #e6dfd0; color: var(--rouge-lect); }
+.lect-onglets a:not(.actif):hover { background: #e6dfd0; color: var(--rouge-lect); }
 .lect-onglets .actif { background: var(--rouge-lect); color: #fff; }
 .lect-onglets .actif::after { content: ""; position: absolute; bottom: -9px; left: 50%; transform: translateX(-50%); border: 9px solid transparent; border-bottom: 0; border-top-color: var(--rouge-lect); }
 .lect-entete { background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon); box-shadow: var(--ombre); overflow: hidden; }
@@ -374,6 +374,7 @@ span.periode-titre { cursor: default; line-height: 36px; }
 .lect-chevron { color: var(--rouge-lect); font-size: 14px; }
 .lect-date-choix input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
 .lect-date-choix input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+.lect-entete { --couleur-jour: var(--gris); }
 .lect-jour { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-left: 6px solid var(--couleur-jour); }
 .lect-jour strong { font-family: var(--font-lora), Georgia, serif; font-size: 18px; color: var(--bleu-nuit); }
 .lect-croix { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--couleur-jour); color: #fff; font-size: 20px; }
@@ -403,6 +404,17 @@ span.periode-titre { cursor: default; line-height: 36px; }
 .lect-evangile .lect-rubrique::before { content: "✚ "; }
 .lect-conclusion { font-family: var(--font-lora), Georgia, serif; font-style: italic; color: var(--gris); font-size: 17px; }
 .lect-source { text-align: center; padding-top: 4px; }
+.heu-offices { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -20px; padding-inline: 20px; }
+.heu-offices a { flex: 0 0 auto; }
+.heu-court { display: flex; gap: 10px; align-items: baseline; font-family: var(--font-lora), Georgia, serif; font-size: 17.5px; line-height: 1.55; font-style: italic; color: #2b2f36; padding: 2px 0 2px 2px; }
+.heu-court > div { display: flex; flex-direction: column; gap: 6px; }
+.heu-court-titre { flex: 0 0 auto; min-width: 34px; color: var(--rouge-lect); font-family: var(--font-inter), system-ui, sans-serif; font-style: normal; font-weight: 700; font-size: 14px; }
+.heu-bloc { padding-bottom: 16px; }
+.bib-groupe { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--gris); }
+.bib-livres { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.bib-livres a { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #fff; border: 1px solid var(--bord); border-radius: 12px; color: var(--texte); text-decoration: none; font-size: 14px; line-height: 1.25; }
+.bib-livres a:hover { border-color: var(--rouge-lect); color: var(--rouge-lect); }
+.bib-code { flex: 0 0 38px; height: 30px; display: grid; place-items: center; border-radius: 8px; background: #fbf1ef; color: var(--rouge-lect); font-weight: 700; font-size: 12.5px; }
 @media (max-width: 560px) {
   .lect-onglets > * { font-size: 13px; letter-spacing: .04em; }
   .lect-texte { font-size: 18px; }
