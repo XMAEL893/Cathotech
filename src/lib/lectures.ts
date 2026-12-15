@@ -87,42 +87,139 @@ type LectureAelf = {
   ref_verset?: string;
 };
 
-export async function lecturesDuJour(date: string): Promise<LecturesDuJour | null> {
+type InfosAelf = { jour_liturgique_nom?: string; ligne1?: string; couleur?: string };
+
+async function lireAelf<T>(chemin: string): Promise<(T & { informations?: InfosAelf }) | null> {
   try {
-    const rep = await fetch(`${API}/v1/messes/${date}/${ZONE}`, {
+    const rep = await fetch(`${API}/v1/${chemin}`, {
       headers: { accept: "application/json" },
       next: { revalidate: 43200 },
       signal: AbortSignal.timeout(8000),
     });
     if (!rep.ok) return null;
-    const json = (await rep.json()) as {
-      informations?: { jour_liturgique_nom?: string; ligne1?: string; couleur?: string };
-      messes?: { nom?: string; lectures?: LectureAelf[] }[];
-    };
-    const messes: Messe[] = (json.messes ?? [])
-      .map((m) => ({
-        nom: texte(m.nom) ?? "Messe",
-        lectures: (m.lectures ?? []).map((l) => ({
-          type: l.type ?? "",
-          rubrique: rubrique(l.type ?? ""),
-          titre: texte(l.titre),
-          reference: texte(l.ref),
-          intro: texte(l.intro_lue),
-          refrain: nettoyerHtml(l.refrain_psalmique) || undefined,
-          acclamation: nettoyerHtml(l.verset_evangile) || undefined,
-          referenceAcclamation: texte(l.ref_verset),
-          html: nettoyerHtml(l.contenu),
-        })),
-      }))
-      .filter((m) => m.lectures.length);
-    if (!messes.length) return null;
-    const info = json.informations ?? {};
-    return {
-      nomJour: texte(info.ligne1) ?? texte(info.jour_liturgique_nom),
-      couleur: COULEURS_AELF[(info.couleur ?? "").toLowerCase()],
-      messes,
-    };
+    return (await rep.json()) as T & { informations?: InfosAelf };
   } catch {
     return null;
   }
+}
+
+function enteteJour(info: InfosAelf | undefined) {
+  const ligne = texte(info?.ligne1) ?? texte(info?.jour_liturgique_nom);
+  return {
+    nomJour: ligne?.replace(/^./, (c) => c.toUpperCase()),
+    couleur: COULEURS_AELF[(info?.couleur ?? "").toLowerCase()],
+  };
+}
+
+export async function lecturesDuJour(date: string): Promise<LecturesDuJour | null> {
+  const json = await lireAelf<{ messes?: { nom?: string; lectures?: LectureAelf[] }[] }>(`messes/${date}/${ZONE}`);
+  if (!json) return null;
+  const messes: Messe[] = (json.messes ?? [])
+    .map((m) => ({
+      nom: texte(m.nom) ?? "Messe",
+      lectures: (m.lectures ?? []).map((l) => ({
+        type: l.type ?? "",
+        rubrique: rubrique(l.type ?? ""),
+        titre: texte(l.titre),
+        reference: texte(l.ref),
+        intro: texte(l.intro_lue),
+        refrain: nettoyerHtml(l.refrain_psalmique) || undefined,
+        acclamation: nettoyerHtml(l.verset_evangile) || undefined,
+        referenceAcclamation: texte(l.ref_verset),
+        html: nettoyerHtml(l.contenu),
+      })),
+    }))
+    .filter((m) => m.lectures.length);
+  if (!messes.length) return null;
+  return { ...enteteJour(json.informations), messes };
+}
+
+/* ---------- Liturgie des Heures ---------- */
+
+export const OFFICES = [
+  { cle: "lectures", libelle: "Office des lectures" },
+  { cle: "laudes", libelle: "Laudes" },
+  { cle: "tierce", libelle: "Tierce" },
+  { cle: "sexte", libelle: "Sexte" },
+  { cle: "none", libelle: "None" },
+  { cle: "vepres", libelle: "Vêpres" },
+  { cle: "complies", libelle: "Complies" },
+] as const;
+export type CleOffice = (typeof OFFICES)[number]["cle"];
+
+/** Partie d'un office : une antienne ou un répons (court, en retrait) ou un texte complet. */
+export type PartieOffice = {
+  cle: string;
+  genre: "antienne" | "repons" | "texte";
+  rubrique: string;
+  titre?: string;
+  reference?: string;
+  auteur?: string;
+  html: string;
+};
+
+export type Office = { nomJour?: string; couleur?: Couleur; parties: PartieOffice[] };
+
+const PARTIES: Record<string, string> = {
+  introduction: "Introduction",
+  psaume_invitatoire: "Psaume invitatoire",
+  hymne: "Hymne",
+  pericope: "Parole de Dieu",
+  lecture: "Lecture",
+  texte_patristique: "Lecture patristique",
+  te_deum: "Te Deum",
+  cantique_zacharie: "Cantique de Zacharie",
+  cantique_mariale: "Cantique de Marie",
+  cantique_symeon: "Cantique de Syméon",
+  intercession: "Intercession",
+  notre_pere: "Notre Père",
+  oraison: "Oraison",
+  benediction: "Bénédiction",
+  hymne_mariale: "Antienne à la Vierge Marie",
+};
+
+function libellePartie(cle: string) {
+  if (PARTIES[cle]) return PARTIES[cle];
+  if (/^psaume_\d+$/.test(cle)) return "Psaume";
+  if (/^cantique/.test(cle)) return "Cantique";
+  return cle.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+}
+
+type ValeurOffice = string | null | unknown[] | { titre?: string; reference?: string; ref?: string; texte?: string; contenu?: string; auteur?: string; editeur?: string };
+
+export async function officeDuJour(office: CleOffice, date: string): Promise<Office | null> {
+  const json = await lireAelf<Record<string, Record<string, ValeurOffice>>>(`${office}/${date}/${ZONE}`);
+  const corps = json?.[office];
+  if (!json || !corps || typeof corps !== "object") return null;
+  const titrePatristique = typeof corps.titre_patristique === "string" ? texte(corps.titre_patristique) : undefined;
+  const parties: PartieOffice[] = [];
+  for (const [cle, v] of Object.entries(corps)) {
+    if (cle === "titre_patristique" || v == null || Array.isArray(v)) continue;
+    if (typeof v === "string") {
+      const html = nettoyerHtml(v);
+      if (!texte(html)) continue;
+      if (cle.startsWith("antienne")) parties.push({ cle, genre: "antienne", rubrique: "Antienne", html });
+      else if (cle.startsWith("repons") || cle.startsWith("verset"))
+        // AELF écrit parfois déjà « R/ » en tête : on ne le répète pas.
+        parties.push({ cle, genre: "repons", rubrique: cle.startsWith("verset") ? "Verset" : "Répons", html: html.replace(/^(<p>)?\s*[RV]\/\s*/, "$1") });
+      else parties.push({ cle, genre: "texte", rubrique: libellePartie(cle), titre: cle === "texte_patristique" ? titrePatristique : undefined, html });
+    } else if (typeof v === "object") {
+      const html = nettoyerHtml(v.texte ?? v.contenu);
+      if (!texte(html)) continue;
+      const rubriqueP = libellePartie(cle);
+      const titre = texte(v.titre);
+      const reference = texte(v.reference ?? v.ref);
+      parties.push({
+        cle,
+        genre: "texte",
+        rubrique: rubriqueP,
+        titre: titre && titre.toLowerCase() !== rubriqueP.toLowerCase() ? titre : undefined,
+        reference: reference && /^psaume/.test(cle) && /^\d/.test(reference) ? `Ps ${reference}` : reference,
+        auteur: [texte(v.auteur), texte(v.editeur)].filter(Boolean).join(" · ") || undefined,
+        html,
+      });
+    }
+  }
+  if (!parties.length) return null;
+  return { ...enteteJour(json.informations), parties };
 }
